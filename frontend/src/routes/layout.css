@@ -47,40 +47,40 @@
 :root {
 	color-scheme: light;
 	--radius: 0.875rem;
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.606 0.25 292.717);
-	--primary-foreground: oklch(0.969 0.016 293.756);
-	--secondary: oklch(0.967 0.001 286.375);
-	--secondary-foreground: oklch(0.21 0.006 285.885);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.52 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
+	--background: #fbecef;
+	--foreground: #61354e;
+	--card: #fff8fa;
+	--card-foreground: #61354e;
+	--popover: #fff8fa;
+	--popover-foreground: #61354e;
+	--primary: #c2185b;
+	--primary-foreground: #ffffff;
+	--secondary: #fad2e8;
+	--secondary-foreground: #61354e;
+	--muted: #f5dee6;
+	--muted-foreground: #723b5c;
+	--accent: #fad2e8;
+	--accent-foreground: #61354e;
 	--destructive: oklch(0.577 0.245 27.325);
 	--success: oklch(0.596 0.145 163.225);
-	--warning: oklch(0.666 0.179 58.318);
+	--warning: #ec972a;
 	--info: oklch(0.546 0.245 262.881);
 	--mint-foreground: oklch(0.47 0.092 171.22);
-	--warning-foreground: oklch(0.479 0.112 59.929);
+	--warning-foreground: #9a5b08;
 	--sky-foreground: oklch(0.465 0.11 241.858);
-	--primary-text: oklch(from var(--primary) min(l, 0.491) c h);
-	--primary-tint: oklch(from var(--primary) l min(c, 0.21) h);
+	--primary-text: #c2185b;
+	--primary-tint: #e24479;
 	--destructive-foreground: oklch(0.48 0.245 27.325);
 	--orange-foreground: oklch(0.46 0.222 41.116);
 	--lime-foreground: oklch(0.46 0.2 131.684);
 	--teal-foreground: oklch(0.48 0.118 184.704);
 	--cyan-foreground: oklch(0.48 0.126 221.723);
 	--fuchsia-foreground: oklch(0.48 0.293 322.896);
-	--pink-foreground: oklch(0.48 0.249 0.584);
-	--rose-foreground: oklch(0.48 0.253 17.585);
+	--pink-foreground: #c2185b;
+	--rose-foreground: #c2185b;
 	--syntax-comment: #6e7781;
 	--syntax-keyword: #cf222e;
-	--syntax-property: #8250df;
+	--syntax-property: #c2185b;
 	--syntax-string: #0a3069;
 	--syntax-number: #953800;
 	--syntax-operator: #0550ae;
@@ -94,27 +94,27 @@
 	--violet: oklch(0.541 0.281 293.009);
 	--purple: oklch(0.558 0.288 302.321);
 	--fuchsia: oklch(0.591 0.293 322.896);
-	--pink: oklch(0.592 0.249 0.584);
-	--rose: oklch(0.586 0.253 17.585);
-	--button-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 1px 2px rgb(15 23 42 / 0.06);
-	--button-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 8px 20px -12px rgb(15 23 42 / 0.28);
-	--border: oklch(0.905 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.491 0.241 292.581);
-	--chart-1: oklch(0.811 0.111 293.571);
-	--chart-2: oklch(0.606 0.25 292.717);
-	--chart-3: oklch(0.541 0.281 293.009);
-	--chart-4: oklch(0.491 0.27 292.581);
-	--chart-5: oklch(0.432 0.232 292.759);
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.145 0 0);
-	--sidebar-primary: oklch(0.606 0.25 292.717);
-	--sidebar-primary-foreground: oklch(0.969 0.016 293.756);
-	--sidebar-accent: oklch(0.97 0 0);
-	--sidebar-accent-foreground: oklch(0.205 0 0);
-	--sidebar-border: oklch(0.922 0 0);
-	--sidebar-ring: oklch(0.491 0.241 292.581);
-	--surface: oklch(0.985 0.006 285.885);
+	--pink: #fb639b;
+	--rose: #e24479;
+	--button-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 1px 2px rgb(97 53 78 / 0.08);
+	--button-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 8px 20px -12px rgb(97 53 78 / 0.28);
+	--border: #ecc5d4;
+	--input: #e8bdce;
+	--ring: #fb639b;
+	--chart-1: #fb639b;
+	--chart-2: #e24479;
+	--chart-3: #c2185b;
+	--chart-4: #ec972a;
+	--chart-5: #723b5c;
+	--sidebar: #f8e2e8;
+	--sidebar-foreground: #61354e;
+	--sidebar-primary: #c2185b;
+	--sidebar-primary-foreground: #ffffff;
+	--sidebar-accent: #fad2e8;
+	--sidebar-accent-foreground: #61354e;
+	--sidebar-border: #ecc5d4;
+	--sidebar-ring: #fb639b;
+	--surface: #fff8fa;
 	--bg-surface: var(--surface);
 
 	--glass-base: var(--bg-surface);
@@ -144,45 +144,54 @@
 	--arcane-z-toast: 80;
 	--arcane-z-loading: 9999;
 
-	--safe-area-bottom: env(safe-area-inset-bottom);
+	--rosetta-inset-top: 0px;
+	--rosetta-inset-bottom: 0px;
+	--rosetta-inset-left: 0px;
+	--rosetta-inset-right: 0px;
+	--rosetta-hinge-left: 50%;
+	--rosetta-hinge-width: 0px;
+	--rosetta-hinge-top: 0px;
+	--rosetta-hinge-height: 0px;
+	--rosetta-status-bar-height: calc(2rem + var(--rosetta-inset-bottom, env(safe-area-inset-bottom, 0px)));
+	--safe-area-bottom: var(--rosetta-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 
 .dark {
 	color-scheme: dark;
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.541 0.281 293.009);
-	--primary-foreground: oklch(0.969 0.016 293.756);
-	--secondary: oklch(0.274 0.006 286.033);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.269 0 0);
-	--accent-foreground: oklch(0.985 0 0);
+	--background: #241b2b;
+	--foreground: #fbecef;
+	--card: #2e2336;
+	--card-foreground: #fbecef;
+	--popover: #2e2336;
+	--popover-foreground: #fbecef;
+	--primary: #fb639b;
+	--primary-foreground: #241b2b;
+	--secondary: #3a2c44;
+	--secondary-foreground: #fbecef;
+	--muted: #35283e;
+	--muted-foreground: #d7b6c7;
+	--accent: #44314f;
+	--accent-foreground: #fbecef;
 	--destructive: oklch(0.704 0.191 22.216);
 	--success: oklch(0.765 0.177 163.223);
-	--warning: oklch(0.828 0.189 84.429);
+	--warning: #ec972a;
 	--info: oklch(0.707 0.165 254.624);
 	--mint-foreground: var(--mint);
-	--warning-foreground: var(--warning);
+	--warning-foreground: #f4b259;
 	--sky-foreground: var(--sky);
-	--primary-text: oklch(from var(--primary) max(l, 0.811) min(c, 0.101) h);
-	--primary-tint: var(--primary);
+	--primary-text: #fb639b;
+	--primary-tint: #fb639b;
 	--destructive-foreground: var(--destructive);
 	--orange-foreground: var(--orange);
 	--lime-foreground: var(--lime);
 	--teal-foreground: var(--teal);
 	--cyan-foreground: var(--cyan);
 	--fuchsia-foreground: var(--fuchsia);
-	--pink-foreground: var(--pink);
-	--rose-foreground: var(--rose);
+	--pink-foreground: #fb639b;
+	--rose-foreground: #fb639b;
 	--syntax-comment: #8b949e;
 	--syntax-keyword: #ff7b72;
-	--syntax-property: #d2a8ff;
+	--syntax-property: #fb639b;
 	--syntax-string: #7ee787;
 	--syntax-number: #ffa657;
 	--syntax-operator: #a5d6ff;
@@ -196,25 +205,25 @@
 	--violet: oklch(0.702 0.183 293.541);
 	--purple: oklch(0.714 0.203 305.504);
 	--fuchsia: oklch(0.74 0.238 322.16);
-	--pink: oklch(0.718 0.202 349.761);
-	--rose: oklch(0.712 0.194 13.428);
+	--pink: #fb639b;
+	--rose: #e24479;
 	--button-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.18);
 	--button-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 10px 24px -14px rgb(0 0 0 / 0.5);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.811 0.101 293.571);
+	--border: rgb(250 210 232 / 14%);
+	--input: rgb(250 210 232 / 20%);
+	--ring: #fb639b;
 
-	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.541 0.281 293.009);
-	--sidebar-primary-foreground: oklch(0.969 0.016 293.756);
-	--sidebar-accent: oklch(0.269 0 0);
-	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.811 0.101 293.571);
-	--surface: oklch(0.205 0 0);
+	--sidebar: #1d1523;
+	--sidebar-foreground: #fbecef;
+	--sidebar-primary: #fb639b;
+	--sidebar-primary-foreground: #241b2b;
+	--sidebar-accent: #3a2c44;
+	--sidebar-accent-foreground: #fbecef;
+	--sidebar-border: rgb(250 210 232 / 12%);
+	--sidebar-ring: #fb639b;
+	--surface: #2e2336;
 
-	--bg-surface: oklch(0.205 0 0);
+	--bg-surface: #2e2336;
 	--glass-base: var(--bg-surface);
 	--glass-tint: var(--primary);
 	--glass-shadow-color: oklch(0 0 0 / 0.32);
@@ -481,7 +490,7 @@ html.reduce-effects *::after {
 	--max-width-resource-name: max(16rem, 30vw);
 	--max-width-7-10: 70%;
 	--max-width-tooltip: min(calc(100vw - 2rem), 20rem);
-	--inset-floating-nav: max(1.5rem, env(safe-area-inset-bottom));
+	--inset-floating-nav: max(1.5rem, var(--rosetta-inset-bottom, env(safe-area-inset-bottom, 0px)));
 	--color-ring: var(--ring);
 	--color-radius: var(--radius);
 	--color-sidebar: var(--sidebar);
@@ -995,4 +1004,19 @@ input:autofill:active {
 	@media (prefers-reduced-motion: reduce) {
 		animation: none;
 	}
+}
+
+.rosetta-panel {
+	container-type: inline-size;
+}
+
+/* Keep the fixed floating sidebar inside Android safe-area insets and above the bottom status bar. */
+[data-slot='sidebar-container'] {
+	top: var(--rosetta-inset-top, 0px);
+	bottom: var(--rosetta-status-bar-height, 0px);
+	height: auto;
+}
+
+[data-slot='sidebar'][data-side='left'] [data-slot='sidebar-container'] {
+	left: var(--rosetta-inset-left, 0px);
 }

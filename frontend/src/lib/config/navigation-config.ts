@@ -162,6 +162,13 @@ export const navigationItems: NavigationSections = {
 			]
 		},
 		{
+			title: m.resource_volumes_cap(),
+			url: resolve('/(app)/volumes'),
+			icon: VolumesIcon,
+			shortcut: ['mod', '8'],
+			accessSurfaceId: 'route.volumes'
+		},
+		{
 			title: m.resource_networks_cap(),
 			url: resolve('/(app)/networks'),
 			icon: NetworksIcon,
@@ -176,13 +183,6 @@ export const navigationItems: NavigationSections = {
 					accessSurfaceId: 'route.networks.topology'
 				}
 			]
-		},
-		{
-			title: m.resource_volumes_cap(),
-			url: resolve('/(app)/volumes'),
-			icon: VolumesIcon,
-			shortcut: ['mod', '8'],
-			accessSurfaceId: 'route.volumes'
 		}
 	],
 	swarmItems: [
@@ -278,6 +278,11 @@ export const navigationItems: NavigationSections = {
 					url: resolve('/(app)/settings/automations'),
 					icon: JobsIcon,
 					accessSurfaceId: 'settings.category.jobschedule'
+				},
+				{
+					title: 'Rosetta',
+					url: resolve('/(app)/settings/rosetta'),
+					icon: MonitorIcon
 				}
 			]
 		},
@@ -423,15 +428,20 @@ export function getSettingsSubpageUrlsInNavOrder(): string[] {
 	return entry?.items?.map((item) => item.url) ?? [];
 }
 
-const defaultMobilePinnedItems: NavigationItem[] = [
-	...navigationItems.overviewItems,
+const defaultMobilePinnedUrls = [
+	resolve('/(app)/containers'),
+	resolve('/(app)/images'),
+	resolve('/(app)/volumes'),
+	resolve('/(app)/projects')
+];
+const primaryMobilePool: NavigationItem[] = [
+	...navigationItems.resourceItems,
 	...navigationItems.deployItems,
-	...navigationItems.resourceItems
-].filter((item) =>
-	[resolve('/(app)/dashboard'), resolve('/(app)/projects'), resolve('/(app)/containers'), resolve('/(app)/images')].includes(
-		item.url
-	)
-);
+	...navigationItems.overviewItems
+];
+const defaultMobilePinnedItems: NavigationItem[] = defaultMobilePinnedUrls
+	.map((url) => primaryMobilePool.find((item) => item.url === url))
+	.filter((item): item is NavigationItem => item !== undefined);
 
 export function getSwarmNavigationItems(swarmEnabled: boolean | undefined): NavigationItem[] {
 	if (swarmEnabled) {
@@ -452,7 +462,7 @@ export function getPodmanNavigationItems(statuses: Record<string, PodmanStatus>)
 	);
 }
 
-export const DEFAULT_LANDING_PAGE = resolve('/(app)/dashboard');
+export const DEFAULT_LANDING_PAGE = resolve('/(app)/containers');
 
 export function getLandingPageNavItems(): NavigationItem[] {
 	return [

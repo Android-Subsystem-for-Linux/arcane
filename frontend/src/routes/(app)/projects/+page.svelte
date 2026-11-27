@@ -7,6 +7,7 @@
 	import { toast } from 'svelte-sonner';
 
 	import { openConfirmDialog } from '#lib/components/confirm-dialog/index.js';
+	import ExpandedSplitPanel from '#lib/components/rosetta/expanded-split-panel.svelte';
 	import { EmptyState } from '#lib/components/states/index.js';
 	import { TABLE_PAGE_SIZE_ALL } from '#lib/constants/table-pagination.js';
 	import { ContainersIcon, ProjectsIcon, PlayIcon, StopIcon } from '#lib/icons/index.js';
@@ -28,6 +29,7 @@
 		hasShownPermission,
 		listScopes,
 		readableEnvironments,
+		rowKey,
 		settleAcrossEnvironments,
 		withFailedEnvironments
 	} from '#lib/utils/environments.js';
@@ -280,6 +282,9 @@
 			iconColor: 'text-muted-foreground'
 		}
 	]);
+	const inspectedProject = $derived(
+		selectedIds.length === 1 ? projects?.data.find((item) => rowKey(item) === selectedIds[0]) : undefined
+	);
 </script>
 
 {#snippet projectsEmptyState()}
@@ -289,19 +294,59 @@
 <ResourcePageLayout title={m.projects_title()} subtitle={m.compose_subtitle()} {actionButtons} {statCards}>
 	{#snippet mainContent()}
 		{#if projects}
-			<ProjectsTable
-				projects={withFailedEnvironments(projects, relatedFailures)}
-				emptyState={projectsEmptyState}
-				bind:selectedIds
-				bind:requestOptions={
-					() => projectRequestOptions, (options) => (baseProjectRequestOptions = withArchivedFilter(options, showArchived))
-				}
-				{showArchived}
-				availableTags={projectTags}
-				onToggleArchived={toggleArchived}
-				onRetry={() => Promise.all([projectsQuery.refetch(), statusCountsQuery.refetch(), refetchFailedTags()])}
-				refreshError={projectsQuery.error}
-			/>
+			<ExpandedSplitPanel
+				detailOpen={!!inspectedProject}
+				detailTitle={inspectedProject?.name ?? ''}
+				onClose={() => (selectedIds = [])}
+			>
+				{#snippet list()}
+					<ProjectsTable
+						projects={withFailedEnvironments(projects, relatedFailures)}
+						emptyState={projectsEmptyState}
+						bind:selectedIds
+						bind:requestOptions={
+							() => projectRequestOptions, (options) => (baseProjectRequestOptions = withArchivedFilter(options, showArchived))
+						}
+						{showArchived}
+						availableTags={projectTags}
+						onToggleArchived={toggleArchived}
+						onRetry={() => Promise.all([projectsQuery.refetch(), statusCountsQuery.refetch(), refetchFailedTags()])}
+						refreshError={projectsQuery.error}
+					/>
+				{/snippet}
+				{#snippet detail()}
+					{#if inspectedProject}
+						<div class="space-y-3 text-xs">
+							<div class="flex flex-wrap items-center gap-2">
+								<span class="rounded-full bg-primary/15 px-2.5 py-0.5 font-medium text-primary-text">
+									{inspectedProject.status}
+								</span>
+								<span class="text-muted-foreground">
+									{inspectedProject.runningCount}/{inspectedProject.serviceCount} services
+								</span>
+							</div>
+							<dl class="space-y-2">
+								<div>
+									<dt class="text-muted-foreground">Path</dt>
+									<dd class="font-mono break-all">{inspectedProject.path}</dd>
+								</div>
+								{#if inspectedProject.composeFileName}
+									<div>
+										<dt class="text-muted-foreground">Compose file</dt>
+										<dd class="font-mono">{inspectedProject.composeFileName}</dd>
+									</div>
+								{/if}
+							</dl>
+							<a
+								href={resolve('/(app)/projects/[projectId]', { projectId: inspectedProject.id })}
+								class="inline-flex w-full items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+							>
+								Open Full Project
+							</a>
+						</div>
+					{/if}
+				{/snippet}
+			</ExpandedSplitPanel>
 		{/if}
 	{/snippet}
 </ResourcePageLayout>

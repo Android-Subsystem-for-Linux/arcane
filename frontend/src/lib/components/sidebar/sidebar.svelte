@@ -80,14 +80,14 @@
 		<SidebarLogo {isCollapsed} />
 	</Sidebar.Header>
 	<Sidebar.Content>
-		{#if overviewItems.length > 0}
-			<SidebarItemGroup label={m.sidebar_overview()} items={overviewItems} />
+		{#if resourceItems.length > 0}
+			<SidebarItemGroup label={m.resources()} items={resourceItems} />
 		{/if}
 		{#if deployItems.length > 0}
 			<SidebarItemGroup label={m.deploy()} items={deployItems} />
 		{/if}
-		{#if resourceItems.length > 0}
-			<SidebarItemGroup label={m.resources()} items={resourceItems} />
+		{#if overviewItems.length > 0}
+			<SidebarItemGroup label={m.sidebar_overview()} items={overviewItems} />
 		{/if}
 		{#if swarmItems.length > 0}
 			<SidebarItemGroup label={m.swarm()} items={swarmItems} />

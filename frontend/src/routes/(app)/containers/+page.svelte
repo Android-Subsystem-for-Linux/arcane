@@ -4,6 +4,7 @@
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { untrack } from 'svelte';
 
+	import ExpandedSplitPanel from '#lib/components/rosetta/expanded-split-panel.svelte';
 	import { ContainersIcon } from '#lib/icons/index.js';
 	import { ResourcePageLayout, type ActionButton, type StatCardConfig } from '#lib/layouts/index.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -11,7 +12,13 @@
 	import { queryKeys } from '#lib/query/query-keys.js';
 	import type { ContainerStatusCounts } from '#lib/types/container.js';
 	import { pinViewAction } from '#lib/utils/dashboard-layout.js';
-	import { ENVIRONMENT_FILTER, environmentFilterIds, hasShownPermission, readableEnvironments } from '#lib/utils/environments.js';
+	import {
+		ENVIRONMENT_FILTER,
+		environmentFilterIds,
+		hasShownPermission,
+		readableEnvironments,
+		rowKey
+	} from '#lib/utils/environments.js';
 	import { ResourceListPageState } from '#lib/utils/resource-list-page.svelte.js';
 	import { confirmAndApplyAllUpdates } from '#lib/utils/update-actions.js';
 
@@ -133,6 +140,12 @@
 			iconColor: 'text-destructive'
 		}
 	]);
+	const inspectedContainer = $derived(
+		pageState.selectedIds.length === 1 ? containers.data.find((item) => rowKey(item) === pageState.selectedIds[0]) : undefined
+	);
+	const inspectedContainerName = $derived(
+		inspectedContainer ? (inspectedContainer.names[0]?.replace(/^\//, '') || inspectedContainer.id.slice(0, 12)) : ''
+	);
 </script>
 
 {#key pageState.scope}
@@ -142,16 +155,70 @@
 <ResourcePageLayout title={m.containers()} subtitle={m.containers_subtitle()} {actionButtons} {statCards}>
 	{#snippet mainContent()}
 		{#if resourcesReady}
-			<ContainerTable
-				scope={pageState.scope}
-				{containers}
-				bind:selectedIds={pageState.selectedIds}
-				bind:requestOptions={pageState.requestOptions}
-				bind:groupByProject
-				loading={containersQuery.isPlaceholderData}
-				onRetry={() => containersQuery.refetch()}
-				refreshError={containersQuery.error}
-			/>
+			<ExpandedSplitPanel
+				detailOpen={!!inspectedContainer}
+				detailTitle={inspectedContainerName}
+				onClose={() => (pageState.selectedIds = [])}
+			>
+				{#snippet list()}
+					<ContainerTable
+						scope={pageState.scope}
+						{containers}
+						bind:selectedIds={pageState.selectedIds}
+						bind:requestOptions={pageState.requestOptions}
+						bind:groupByProject
+						loading={containersQuery.isPlaceholderData}
+						onRetry={() => containersQuery.refetch()}
+						refreshError={containersQuery.error}
+					/>
+				{/snippet}
+				{#snippet detail()}
+					{#if inspectedContainer}
+						<div class="space-y-3 text-xs">
+							<div class="flex flex-wrap items-center gap-2">
+								<span class="rounded-full bg-primary/15 px-2.5 py-0.5 font-medium text-primary-text">
+									{inspectedContainer.state}
+								</span>
+								<span class="text-muted-foreground">{inspectedContainer.status}</span>
+							</div>
+							<dl class="space-y-2">
+								<div>
+									<dt class="text-muted-foreground">Image</dt>
+									<dd class="font-mono break-all">{inspectedContainer.image}</dd>
+								</div>
+								<div>
+									<dt class="text-muted-foreground">Container ID</dt>
+									<dd class="font-mono">{inspectedContainer.id.slice(0, 12)}</dd>
+								</div>
+								{#if inspectedContainer.command}
+									<div>
+										<dt class="text-muted-foreground">Command</dt>
+										<dd class="font-mono break-all">{inspectedContainer.command}</dd>
+									</div>
+								{/if}
+								{#if inspectedContainer.ports.length > 0}
+									<div>
+										<dt class="text-muted-foreground">Ports</dt>
+										<dd class="space-y-0.5 font-mono">
+											{#each inspectedContainer.ports as port (`${port.ip ?? ''}:${port.publicPort ?? ''}:${port.privatePort}/${port.type}`)}
+												<div>
+													{port.publicPort ? `${port.ip ?? '0.0.0.0'}:${port.publicPort} -> ` : ''}{port.privatePort}/{port.type}
+												</div>
+											{/each}
+										</dd>
+									</div>
+								{/if}
+							</dl>
+							<a
+								href={resolve('/(app)/containers/[containerId]', { containerId: inspectedContainer.id })}
+								class="inline-flex w-full items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+							>
+								Open Full Details
+							</a>
+						</div>
+					{/if}
+				{/snippet}
+			</ExpandedSplitPanel>
 		{/if}
 	{/snippet}
 </ResourcePageLayout>

@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
+	import ExpandedSplitPanel from '#lib/components/rosetta/expanded-split-panel.svelte';
 	import CreateVolumeSheet from '#lib/components/sheets/create-volume-sheet.svelte';
 	// fallow-ignore-file code-duplication -- volume and network pages share ResourceListPageState lifecycle wiring but retain domain-specific queries and mutations
 	import { VolumesIcon, VolumeUnusedIcon } from '#lib/icons/index.js';
@@ -17,7 +19,7 @@
 	import { activityToastOptions, extractActivityId } from '#lib/utils/activity-toast.js';
 	import { extractApiErrorMessage } from '#lib/utils/api.js';
 	import { pinViewAction } from '#lib/utils/dashboard-layout.js';
-	import { hasShownPermission, readableEnvironments } from '#lib/utils/environments.js';
+	import { hasShownPermission, readableEnvironments, rowKey } from '#lib/utils/environments.js';
 	import { ResourceListPageState } from '#lib/utils/resource-list-page.svelte.js';
 
 	import VolumeTable from './components/volume-table.svelte';
@@ -116,19 +118,56 @@
 			iconColor: 'text-warning'
 		}
 	]);
+	const inspectedVolume = $derived(
+		pageState.selectedIds.length === 1 ? volumes.data.find((item) => rowKey(item) === pageState.selectedIds[0]) : undefined
+	);
 </script>
 
 <ResourcePageLayout title={m.resource_volumes_cap()} subtitle={m.volumes_subtitle()} {actionButtons} {statCards}>
 	{#snippet mainContent()}
 		{#if resourcesReady}
 			{#key pageState.scope}
-				<VolumeTable
-					{volumes}
-					bind:selectedIds={pageState.selectedIds}
-					bind:requestOptions={pageState.requestOptions}
-					onRetry={() => volumesQuery.refetch()}
-					refreshError={volumesQuery.error}
-				/>
+				<ExpandedSplitPanel
+					detailOpen={!!inspectedVolume}
+					detailTitle={inspectedVolume?.name ?? ''}
+					onClose={() => (pageState.selectedIds = [])}
+				>
+					{#snippet list()}
+						<VolumeTable
+							{volumes}
+							bind:selectedIds={pageState.selectedIds}
+							bind:requestOptions={pageState.requestOptions}
+							onRetry={() => volumesQuery.refetch()}
+							refreshError={volumesQuery.error}
+						/>
+					{/snippet}
+					{#snippet detail()}
+						{#if inspectedVolume}
+							<div class="space-y-3 text-xs">
+								<dl class="space-y-2">
+									<div>
+										<dt class="text-muted-foreground">Driver / Scope</dt>
+										<dd class="font-mono">{inspectedVolume.driver} ({inspectedVolume.scope})</dd>
+									</div>
+									<div>
+										<dt class="text-muted-foreground">Mountpoint</dt>
+										<dd class="font-mono break-all">{inspectedVolume.mountpoint}</dd>
+									</div>
+									<div>
+										<dt class="text-muted-foreground">Status</dt>
+										<dd>{inspectedVolume.inUse ? `In use (${inspectedVolume.containers.length})` : 'Unused'}</dd>
+									</div>
+								</dl>
+								<a
+									href={resolve('/(app)/volumes/[volumeName]', { volumeName: inspectedVolume.name })}
+									class="inline-flex w-full items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+								>
+									Open Full Details
+								</a>
+							</div>
+						{/if}
+					{/snippet}
+				</ExpandedSplitPanel>
 			{/key}
 		{/if}
 	{/snippet}

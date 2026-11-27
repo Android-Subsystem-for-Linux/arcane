@@ -10,6 +10,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { containerListQuery } from '#lib/query/containers.js';
 	import { queryKeys } from '#lib/query/query-keys.js';
+	import { reportFirstPage } from '#lib/rosetta/bridge.js';
 	import type { ContainerStatusCounts } from '#lib/types/container.js';
 	import { pinViewAction } from '#lib/utils/dashboard-layout.js';
 	import {
@@ -59,6 +60,11 @@
 	const containers = $derived(containersQuery.data?.value ?? data.containers);
 	const resourcesReady = $derived(containersQuery.data?.envId === pageState.scope);
 	const isRefreshing = $derived(containersQuery.isFetching && !containersQuery.isPending);
+
+	$effect(() => {
+		if (resourcesReady && !containersQuery.isPlaceholderData) reportFirstPage({ kind: 'containers' });
+		else if (containersQuery.isError) reportFirstPage({ kind: 'error', detail: containersQuery.error.message });
+	});
 
 	function handleEnvironmentChange() {
 		if (!hasSeenEnvironmentSync) {

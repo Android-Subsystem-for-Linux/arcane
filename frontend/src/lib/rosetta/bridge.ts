@@ -55,6 +55,7 @@ type PendingCall = {
 
 let seq = 0;
 let listenerAttached = false;
+let firstPageReported = false;
 const pending = new Map<string, PendingCall>();
 
 function getBridge(): NativeWebMessageBridge | null {
@@ -64,6 +65,15 @@ function getBridge(): NativeWebMessageBridge | null {
 
 export function isRosettaBridgeAvailable(): boolean {
 	return getBridge() !== null;
+}
+
+type FirstPage = { kind: 'containers' | 'prompt' } | { kind: 'error'; detail: string };
+
+export function reportFirstPage(page: FirstPage): void {
+	const bridge = getBridge();
+	if (!bridge || firstPageReported) return;
+	bridge.postMessage(JSON.stringify({ method: 'firstPage', params: page }));
+	firstPageReported = true;
 }
 
 function ensureListener(bridge: NativeWebMessageBridge): void {

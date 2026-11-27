@@ -20,6 +20,7 @@
 	import { AlertIcon, ApiKeyIcon, LockIcon, UserIcon, GithubIcon, OpenIdIcon } from '#lib/icons/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { queryKeys } from '#lib/query/query-keys.js';
+	import { reportFirstPage } from '#lib/rosetta/bridge.js';
 	import { authService, MFARequiredError } from '#lib/services/auth-service.js';
 	import { passkeyService } from '#lib/services/passkey-service.js';
 	import userStore from '#lib/stores/user-store.svelte.js';
@@ -138,6 +139,7 @@
 	const isAnyLoading = $derived(isLocalLoading || isOidcLoading || isPasskeyLoading);
 
 	onMount(() => {
+		if (!shouldAutoRedirect) reportFirstPage({ kind: 'prompt' });
 		passkeySupported = browserSupportsWebAuthn();
 	});
 

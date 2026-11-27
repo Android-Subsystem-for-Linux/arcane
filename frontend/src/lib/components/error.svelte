@@ -3,12 +3,14 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
+	import { onMount } from 'svelte';
 
 	import { ArcaneButton } from '#lib/components/arcane-button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { useEnvironmentSettings } from '#lib/hooks/use-environment-settings.svelte.js';
 	import { ErrorNotFoundIcon } from '#lib/icons/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { reportFirstPage } from '#lib/rosetta/bridge.js';
 	import { environmentStore, LOCAL_DOCKER_ENVIRONMENT_ID } from '#lib/stores/environment.store.svelte.js';
 
 	let {
@@ -64,6 +66,7 @@
 	});
 
 	const showConnectionError = $derived(isConnectionError && !!environment);
+	onMount(() => reportFirstPage({ kind: 'error', detail: [status, message].filter(Boolean).join(' · ') }));
 </script>
 
 <div class="grid h-full min-h-screen place-items-center px-6">

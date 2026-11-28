@@ -195,14 +195,14 @@ func provideRunCoordinator(runtime *francis.Runtime, store *kv.KVService, cfg *c
 	return coordinator, nil
 }
 
-// provideWorkflowEngine starts monitoring after the host is ready; its
-// hook follows the runtime's because the engine depends on it.
+// provideWorkflowEngine stops workflow monitors during shutdown; monitoring
+// starts in startJobScheduler once the actor host and HTTP listener are up.
 func provideWorkflowEngine(p workflowEngineParams) (*flow.Engine, error) {
 	engine, err := flow.New(p.AppCtx, p.Runtime, p.Coordinator, p.Activities)
 	if err != nil {
 		return nil, err
 	}
-	p.Lifecycle.Append(fx.Hook{OnStart: engine.Start, OnStop: engine.Stop})
+	p.Lifecycle.Append(fx.Hook{OnStop: engine.Stop})
 	return engine, nil
 }
 

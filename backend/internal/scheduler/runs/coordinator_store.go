@@ -410,6 +410,21 @@ func (q *Coordinator) ScheduleState(ctx context.Context, jobID string) (types.Sc
 	return state.Record, new(job.DueTime.UTC()), nil
 }
 
+func (q *Coordinator) HasActiveSchedule(ctx context.Context, scheduleJobID, schedule string) (bool, error) {
+	if scheduleJobID == "" || schedule == "" {
+		return false, nil
+	}
+	job, err := q.service.GetJob(ctx, scheduleJobID)
+	if errors.Is(err, actor.ErrJobNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	spec := "CRON_TZ=" + q.location.String() + " " + schedule
+	return !job.Status.IsTerminal() && job.Cron == spec, nil
+}
+
 func (q *Coordinator) Activate() { q.enabled.Store(true); q.signal() }
 
 func markChangedActivity(state *types.SchedulerCoordinatorState, run *types.SchedulerRun, previous map[string]uint64, previousUpdated map[string]time.Time, digest *maphash.Hash) error {

@@ -64,7 +64,6 @@ type (
 		Config *config.Config
 		DB     *database.DB
 
-		Volume      *volume.VolumeService
 		Settings    *settings.SettingsService
 		Environment *environment.EnvironmentService
 		Activity    *activity.ActivityService
@@ -240,6 +239,7 @@ func applicationOptions(
 				})
 			},
 			initializeStartupState,
+			func(_ *http.Server) {},
 			startJobScheduler,
 			registerJobs,
 			func(lc fx.Lifecycle, router *echo.Echo, dockerService *docker.DockerClientService, settingsService *settings.SettingsService, systemService *system.SystemService, _ *http.Server) {
@@ -282,11 +282,12 @@ func applicationOptions(
 					return nil
 				}})
 			},
-			func(lc fx.Lifecycle, dockerService *docker.DockerClientService, swarmService *swarm.SwarmService, _ *http.Server) {
+			func(lc fx.Lifecycle, dockerService *docker.DockerClientService, swarmService *swarm.SwarmService, volumeService *volume.VolumeService, _ *http.Server) {
 				lc.Append(fx.Hook{OnStart: func(context.Context) error {
 					go func() {
 						dockerCtx, cancelDocker := context.WithTimeout(appCtx, startupTaskTimeout)
 						defer cancelDocker()
+						startup.CleanupOrphanedVolumeHelpers(dockerCtx, volumeService.CleanupOrphanedVolumeHelpers)
 						startup.TestDockerConnection(dockerCtx, func(ctx context.Context) error {
 							_, err := dockerService.Call(ctx, func(ctx context.Context, dockerClient *client.Client) (struct{}, error) {
 								version, err := dockerClient.ServerVersion(ctx, client.ServerVersionOptions{})
@@ -357,10 +358,6 @@ func initializeStartupState(p initializeStartupStateParams) error {
 	p.Activity.Changes.Subscribe(func(environmentID string) {
 		p.Event.PublishChange(environmentID, "activity")
 	})
-
-	helperCtx, cancelHelpers := context.WithTimeout(p.AppCtx, startupTaskTimeout)
-	startup.CleanupOrphanedVolumeHelpers(helperCtx, p.Volume.CleanupOrphanedVolumeHelpers)
-	cancelHelpers()
 
 	for _, task := range []struct {
 		run  func(context.Context) error

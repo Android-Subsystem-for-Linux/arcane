@@ -140,11 +140,16 @@ func (js *jobScheduler) StartScheduler(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	recordsByJob := make(map[string]types.SchedulerQueueRecord, len(records))
 	for _, record := range records {
+		if record.EnvironmentID != "0" {
+			continue
+		}
+		recordsByJob[record.JobID] = record
 		js.mu.RLock()
 		_, watching := js.watchers[record.JobID]
 		js.mu.RUnlock()
-		if record.EnvironmentID == "0" && record.Schedule != "" && !js.HasJob(record.JobID) && !watching {
+		if record.Schedule != "" && !js.HasJob(record.JobID) && !watching {
 			if removeErr := js.coordinator.Install(ctx, record.JobID, ""); removeErr != nil {
 				return removeErr
 			}
@@ -152,11 +157,35 @@ func (js *jobScheduler) StartScheduler(ctx context.Context) error {
 	}
 	var schedulingErr error
 	for _, job := range js.ListRegisteredJobs() {
-		if installErr := js.install(ctx, job); installErr != nil {
+		if installErr := js.installIfNeeded(ctx, job, recordsByJob); installErr != nil {
 			schedulingErr = errors.Join(schedulingErr, fmt.Errorf("%s: %w", "schedule "+job.Name(), installErr))
 		}
 	}
 	return schedulingErr
+}
+
+func (js *jobScheduler) installIfNeeded(ctx context.Context, job types.SchedulerJob, recordsByJob map[string]types.SchedulerQueueRecord) error {
+	existing, hasRecord := recordsByJob[job.Name()]
+	if conditional, ok := job.(types.ConditionalJob); ok && !conditional.ShouldSchedule(ctx) {
+		if !hasRecord || (existing.Schedule == "" && existing.ScheduleJobID == "") {
+			return nil
+		}
+		return js.coordinator.Install(ctx, job.Name(), "")
+	}
+	schedule := job.Schedule(ctx)
+	if _, err := cron.ParseStandard(schedule); err != nil {
+		return err
+	}
+	if hasRecord && existing.Schedule == schedule && existing.ScheduleJobID != "" {
+		active, err := js.coordinator.HasActiveSchedule(ctx, existing.ScheduleJobID, schedule)
+		if err != nil {
+			return err
+		}
+		if active {
+			return nil
+		}
+	}
+	return js.coordinator.Install(ctx, job.Name(), schedule)
 }
 
 func (js *jobScheduler) install(ctx context.Context, job types.SchedulerJob) error {

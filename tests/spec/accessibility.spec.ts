@@ -35,7 +35,7 @@ test(
 	{ timeout: 120_000 },
 	async ({ page }) => {
 		await page.goto('/login');
-		await expect(page).toHaveTitle(/Arcane/);
+		await expect(page).toHaveTitle(/Rosetta/);
 		await expectNoSeriousAccessibilityViolations(page, 'Login page');
 
 		await page.getByLabel('Username').fill('arcane');

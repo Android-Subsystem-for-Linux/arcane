@@ -1,215 +1,130 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { on } from 'svelte/events';
 
 	import ActivityCenterTrigger from '#lib/components/activity/activity-center-trigger.svelte';
-	import UpdateAllDialog from '#lib/components/dialogs/update-all-dialog.svelte';
-	import UpdateAvailableBanner from '#lib/components/sidebar/update-available-banner.svelte';
+	import LocalePicker from '#lib/components/locale-picker.svelte';
+	import EngineCard from '#lib/components/rosetta/engine-card.svelte';
+	import ThemeModeSelector from '#lib/components/theme-mode/theme-mode-selector.svelte';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import { navigationItems, filterByPermissions } from '#lib/config/navigation-config.js';
 	import type { NavigationItem } from '#lib/config/navigation-config.js';
-	import { useUpgradeCheck } from '#lib/hooks/use-upgrade-check.svelte.js';
+	import { UserIcon } from '#lib/icons/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import userStore from '#lib/stores/user-store.svelte.js';
 	import type { PermissionsManifest } from '#lib/types/role.js';
 	import type { User } from '#lib/types/user.js';
-	import type { VersionInfo } from '#lib/types/version.js';
 	import { cn } from '#lib/utils.js';
-
-	import MobileUserCard from './mobile-user-card.svelte';
 
 	let {
 		open = $bindable(false),
 		user = null,
-		versionInformation,
 		swarmItems = [],
 		podmanItems = [],
-		permissionsManifest = null,
-		debug = false
+		permissionsManifest = null
 	}: {
 		open: boolean;
 		user?: User | null;
-		versionInformation?: VersionInfo;
 		swarmItems?: NavigationItem[];
 		podmanItems?: NavigationItem[];
 		permissionsManifest?: PermissionsManifest | null;
-		debug?: boolean;
 	} = $props();
 
-	const currentPath = $derived(page.url.pathname);
-	const memoizedUser = $derived(user ?? userStore.current);
-	const overviewItems = $derived(filterByPermissions(navigationItems.overviewItems, memoizedUser ?? null, permissionsManifest));
-	const deployItems = $derived(filterByPermissions(navigationItems.deployItems, memoizedUser ?? null, permissionsManifest));
-	const resourceItems = $derived(filterByPermissions(navigationItems.resourceItems, memoizedUser ?? null, permissionsManifest));
-	const permittedPodmanItems = $derived(filterByPermissions(podmanItems, memoizedUser ?? null, permissionsManifest));
-	const adminItems = $derived(filterByPermissions(navigationItems.adminItems, memoizedUser ?? null, permissionsManifest));
+	const currentUser = $derived(user ?? userStore.current);
+	const permitted = (items: NavigationItem[]) => filterByPermissions(items, currentUser ?? null, permissionsManifest);
+	const withChildren = (items: NavigationItem[]) => items.flatMap((item) => [item, ...(item.items ?? [])]);
 
-	const upgradeCheck = useUpgradeCheck({
-		queryScope: 'mobile-nav',
-		getVersionInformation: () => versionInformation,
-		getDebug: () => debug
+	const accountItem: NavigationItem = { title: m.common_account(), url: resolve('/(app)/account'), icon: UserIcon };
+
+	// Resource pages come first, as in Docker Desktop; settings stay one tap away instead of listing every category.
+	const sections = $derived(
+		[
+			{ title: m.resources(), items: withChildren(permitted(navigationItems.resourceItems)) },
+			{ title: m.deploy(), items: withChildren(permitted(navigationItems.deployItems)) },
+			{ title: m.sidebar_overview(), items: permitted(navigationItems.overviewItems) },
+			{ title: m.swarm(), items: permitted(swarmItems) },
+			{ title: m.podman(), items: permitted(podmanItems) },
+			{ title: m.sidebar_administration(), items: [...permitted(navigationItems.adminItems), accountItem] }
+		].filter((section) => section.items.length > 0)
+	);
+
+	// Sub-pages share a URL prefix with their parent, so only the longest match is highlighted.
+	const activeUrl = $derived.by(() => {
+		const path = page.url.pathname;
+		let best = '';
+		for (const item of sections.flatMap((section) => section.items)) {
+			if ((path === item.url || path.startsWith(item.url + '/')) && item.url.length > best.length) best = item.url;
+		}
+		return best;
 	});
 
-	function handleItemClick() {
+	function close() {
 		open = false;
 	}
 
-	function isActiveItem(item: NavigationItem): boolean {
-		return currentPath === item.url || currentPath.startsWith(item.url + '/');
+	// At the top of the list a downward drag belongs to the drawer. With pan-y the browser claims it as
+	// overscroll and cancels the pointer stream, so the sheet moved a few pixels and snapped back.
+	let listAtTop = $state(true);
+	function trackListTop(node: HTMLElement) {
+		const update = () => (listAtTop = node.scrollTop <= 0);
+		update();
+		return on(node, 'scroll', update, { passive: true });
 	}
 </script>
 
-{#snippet navLink(item: NavigationItem, focusStyles: boolean)}
-	{@const IconComponent = item.icon}
-	<a
-		href={item.url}
-		onclick={handleItemClick}
-		class={cn(
-			'flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium transition-all duration-200 ease-out',
-			focusStyles &&
-				'hover:scale-101 focus-visible:ring-1 focus-visible:ring-muted-foreground/50 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
-			isActiveItem(item) ? 'bg-muted text-foreground shadow-sm hover:bg-muted/70' : 'text-foreground hover:bg-muted/50'
-		)}
-		aria-current={focusStyles && isActiveItem(item) ? 'page' : undefined}
-	>
-		<IconComponent size={20} />
-		<span>{item.title}</span>
-	</a>
-{/snippet}
-
-{#snippet subLinks(subItems: NavigationItem[])}
-	<div class="ml-6 space-y-1">
-		{#each subItems as subItem (subItem.url)}
-			{@const SubIconComponent = subItem.icon}
-			<a
-				href={subItem.url}
-				onclick={handleItemClick}
-				class={cn(
-					'flex items-center gap-3 rounded-xl px-4 py-2 text-sm transition-all duration-200 ease-out',
-					'hover:scale-101 focus-visible:ring-1 focus-visible:ring-muted-foreground/50 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
-					isActiveItem(subItem)
-						? 'bg-muted/70 text-foreground shadow-sm'
-						: 'text-muted-foreground hover:bg-muted/40 hover:text-foreground'
-				)}
-				aria-current={isActiveItem(subItem) ? 'page' : undefined}
-			>
-				<SubIconComponent size={16} />
-				<span>{subItem.title}</span>
-			</a>
-		{/each}
-	</div>
-{/snippet}
-
-{#snippet navItems(sectionItems: NavigationItem[], focusStyles: boolean)}
-	<div class="space-y-2">
-		{#each sectionItems as item (item.url)}
-			{#if item.items}
-				<div class="space-y-2">
-					{@render navLink(item, focusStyles)}
-					{@render subLinks(item.items)}
-				</div>
-			{:else}
-				{@render navLink(item, focusStyles)}
-			{/if}
-		{/each}
-	</div>
-{/snippet}
-
-<Drawer.Root {open} onOpenChange={(nextOpen) => (open = nextOpen)} shouldScaleBackground direction="bottom" modal={true}>
-	<Drawer.Overlay />
+<Drawer.Root {open} onOpenChange={(nextOpen) => (open = nextOpen)} direction="bottom" modal={true}>
 	<Drawer.Content data-testid="mobile-nav-sheet" class="flex max-h-(--max-height-screen-85) flex-col">
-		<div class="px-6 pt-4">
-			{#if memoizedUser}
-				<MobileUserCard user={memoizedUser} class="mb-6" />
-			{/if}
-			<ActivityCenterTrigger mobile class="mb-4" onOpen={handleItemClick} />
+		<div class="space-y-2 px-4 pt-3">
+			<EngineCard onNavigate={close} />
+			<ActivityCenterTrigger mobile onOpen={close} />
 		</div>
 
-		<div class="scrollbar-hide flex-1 overflow-y-auto px-6">
-			<div class="space-y-8">
-				<section>
-					<h4 class="mb-4 px-3 text-2xs font-semibold tracking-widest text-muted-foreground/70 uppercase">
-						{m.sidebar_overview()}
+		<div
+			{@attach trackListTop}
+			class={cn(
+				'scrollbar-hide flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-3',
+				listAtTop ? 'touch-pan-down' : 'touch-pan-y'
+			)}
+		>
+			{#each sections as section (section.title)}
+				<section class="pt-3">
+					<h4 class="mb-1.5 px-2 text-2xs font-semibold tracking-widest text-muted-foreground/70 uppercase">
+						{section.title}
 					</h4>
-					{@render navItems(overviewItems, true)}
+					<div class="grid grid-cols-4 gap-1">
+						{#each section.items as item (item.url)}
+							{@const Icon = item.icon}
+							{@const active = item.url === activeUrl}
+							<a
+								href={item.url}
+								onclick={close}
+								aria-current={active ? 'page' : undefined}
+								class="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-center active:bg-muted/60"
+							>
+								<span
+									class={cn(
+										'flex size-11 items-center justify-center rounded-2xl',
+										active ? 'bg-primary text-primary-foreground' : 'bg-muted/70 text-foreground'
+									)}
+								>
+									<Icon size={20} aria-hidden="true" />
+								</span>
+								<span class={cn('w-full truncate text-xs', active ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+									{item.title}
+								</span>
+							</a>
+						{/each}
+					</div>
 				</section>
+			{/each}
+		</div>
 
-				<section>
-					<h4 class="mb-4 px-3 text-2xs font-semibold tracking-widest text-muted-foreground/70 uppercase">
-						{m.deploy()}
-					</h4>
-					{@render navItems(deployItems, true)}
-				</section>
-
-				<section>
-					<h4 class="mb-4 px-3 text-2xs font-semibold tracking-widest text-muted-foreground/70 uppercase">
-						{m.resources()}
-					</h4>
-					{@render navItems(resourceItems, true)}
-				</section>
-
-				{#if swarmItems.length > 0}
-					<section>
-						<h4 class="mb-4 px-3 text-2xs font-semibold tracking-widest text-muted-foreground/70 uppercase">
-							{m.swarm()}
-						</h4>
-						<div class="space-y-2">
-							{#each swarmItems as item (item.url)}
-								{@render navLink(item, true)}
-							{/each}
-						</div>
-					</section>
-				{/if}
-
-				{#if permittedPodmanItems.length > 0}
-					<section>
-						<h4 class="mb-4 px-3 text-2xs font-semibold tracking-widest text-muted-foreground/70 uppercase">
-							{m.podman()}
-						</h4>
-						<div class="space-y-2">
-							{#each permittedPodmanItems as item (item.url)}
-								{@render navLink(item, true)}
-							{/each}
-						</div>
-					</section>
-				{/if}
-
-				{#if adminItems.length > 0}
-					<section>
-						<h4 class="mb-4 px-3 text-2xs font-semibold tracking-widest text-muted-foreground/70 uppercase">
-							{m.sidebar_administration()}
-						</h4>
-						{@render navItems(adminItems, false)}
-					</section>
-				{/if}
+		<div class="border-t border-border/40 px-4 pt-3 pb-(--rosetta-sheet-bottom)">
+			<div class="flex items-center gap-2">
+				<ThemeModeSelector class="grid min-w-0 flex-1 grid-cols-3" />
+				<LocalePicker inline={true} id="mobileLocalePicker" class="shrink-0 text-sm" />
 			</div>
-		</div>
-
-		<div class="border-t border-border/30 px-6 pt-4 pb-4">
-			{#if versionInformation}
-				<div class="text-center text-xs text-muted-foreground/60">
-					<p class="font-medium">
-						{m.layout_title()}
-						{versionInformation.displayVersion ?? versionInformation.currentVersion}
-					</p>
-				</div>
-				{#if upgradeCheck.shouldShowBanner}
-					<UpdateAvailableBanner
-						class="mt-3 rounded-xl px-3 py-2"
-						label={m.sidebar_update_available()}
-						versionChip={upgradeCheck.versionChip}
-						updateCount={upgradeCheck.updateCount}
-						disabled={upgradeCheck.checkingUpgrade}
-						onclick={upgradeCheck.openDialog}
-					/>
-				{/if}
-			{/if}
 		</div>
 	</Drawer.Content>
 </Drawer.Root>
-
-<UpdateAllDialog
-	bind:open={upgradeCheck.showConfirmDialog}
-	{versionInformation}
-	canConfirm={upgradeCheck.shouldShowUpgrade}
-	debugDemo={debug}
-/>

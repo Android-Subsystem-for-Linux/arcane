@@ -62,9 +62,11 @@
 		return preferred;
 	});
 
-	// Mirror the per-device layout onto <html> for CSS; `$effect.pre` sets it before first paint.
+	// Mirror the per-device layout and Material window size class onto <html> before first paint.
 	$effect.pre(() => {
+		const windowClass = isMobile.current ? 'compact' : isTablet.current ? 'medium' : 'expanded';
 		document.documentElement.setAttribute('data-layout', isMobile.current ? 'mobile' : 'desktop');
+		document.documentElement.setAttribute('data-window-class', windowClass);
 	});
 
 	const isAuthPage = $derived(isAuthPagePath(page.url.pathname));
@@ -135,6 +137,10 @@
 	<ModeWatcher disableTransitions={false} />
 	<Toaster
 		position={toastPosition}
+		mobileOffset={{
+			top: 'calc(var(--rosetta-inset-top, 0px) + 0.75rem)',
+			bottom: 'calc(var(--rosetta-inset-bottom, 0px) + 1rem)'
+		}}
 		toastOptions={{
 			classes: {
 				toast: 'border border-primary/30!',
@@ -152,5 +158,5 @@
 		}}
 	/>
 	<ConfirmDialog />
-	<LoadingIndicator active={navigating.type !== null} thickness="h-1.5" />
+	<LoadingIndicator active={navigating.type !== null} />
 </QueryClientProvider>

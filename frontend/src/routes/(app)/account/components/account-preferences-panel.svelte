@@ -32,7 +32,7 @@
 	);
 	const iconCatalogValue = $derived(preferences.iconCatalog ?? 'selfhst');
 	const oledModeEnabled = $derived(preferences.oledMode ?? false);
-	const glassEffectsEnabled = $derived(preferences.glassEffectsEnabled ?? true);
+	const glassEffectsEnabled = $derived(preferences.glassEffectsEnabled ?? false);
 	const animationsEnabled = $derived(preferences.animationsEnabled ?? true);
 	const keyboardShortcutsEnabled = $derived(preferences.keyboardShortcutsEnabled ?? true);
 	const mobileNavigationShowLabels = $derived(preferences.mobileNavigationShowLabels ?? true);

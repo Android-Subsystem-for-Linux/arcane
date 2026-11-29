@@ -38,7 +38,7 @@ const setUser = async (user: User) => {
 	applyAccentColor(preferences.accentColor ?? 'default');
 	applyFonts({ interface: preferences.interfaceFont, monospace: preferences.monospaceFont, code: preferences.codeFont });
 	applyOledMode(preferences.oledMode ?? false);
-	// Full-screen backdrop blur stalls Android WebView compositing, so glass is opt-in.
+	// Glass is opt-in: full-screen backdrop blur stalled compositing on phones (measured in Android WebView).
 	applyGlassEffects(preferences.glassEffectsEnabled ?? false);
 	applyInterfaceAnimations(preferences.animationsEnabled ?? true);
 	if (preferences.themeMode) {

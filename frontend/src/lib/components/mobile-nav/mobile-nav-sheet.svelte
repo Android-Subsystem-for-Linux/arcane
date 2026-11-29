@@ -63,13 +63,24 @@
 		open = false;
 	}
 
-	// At the top of the list a downward drag belongs to the drawer. With pan-y the browser claims it as
+	// At the top of the list a downward drag belongs to the drawer. Left alone, the browser claims it as
 	// overscroll and cancels the pointer stream, so the sheet moved a few pixels and snapped back.
-	let listAtTop = $state(true);
-	function trackListTop(node: HTMLElement) {
-		const update = () => (listAtTop = node.scrollTop <= 0);
-		update();
-		return on(node, 'scroll', update, { passive: true });
+	// touch-action: pan-down would express this, but Gecko does not implement pan-up/pan-down.
+	function yieldTopDragToDrawer(node: HTMLElement) {
+		let startY = 0;
+		const offStart = on(node, 'touchstart', (event) => (startY = event.touches[0].clientY), { passive: true });
+		const offMove = on(
+			node,
+			'touchmove',
+			(event) => {
+				if (event.cancelable && node.scrollTop <= 0 && event.touches[0].clientY > startY) event.preventDefault();
+			},
+			{ passive: false }
+		);
+		return () => {
+			offStart();
+			offMove();
+		};
 	}
 </script>
 
@@ -80,13 +91,7 @@
 			<ActivityCenterTrigger mobile onOpen={close} />
 		</div>
 
-		<div
-			{@attach trackListTop}
-			class={cn(
-				'scrollbar-hide flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-3',
-				listAtTop ? 'touch-pan-down' : 'touch-pan-y'
-			)}
-		>
+		<div {@attach yieldTopDragToDrawer} class="scrollbar-hide flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-3">
 			{#each sections as section (section.title)}
 				<section class="pt-3">
 					<h4 class="mb-1.5 px-2 text-2xs font-semibold tracking-widest text-muted-foreground/70 uppercase">

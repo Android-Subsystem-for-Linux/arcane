@@ -29,7 +29,8 @@
 		CodeIcon,
 		InspectIcon,
 		HealthIcon,
-		LayoutListIcon
+		LayoutListIcon,
+		MonitorIcon
 	} from '#lib/icons/index.js';
 	import { EditIcon, ProjectsIcon } from '#lib/icons/index.js';
 	import TabbedPageLayout from '#lib/layouts/tabbed-page-layout.svelte';
@@ -38,6 +39,13 @@
 	import { projectDetailQuery } from '#lib/query/projects.js';
 	import { projectListForEnvironmentQuery } from '#lib/query/projects.js';
 	import { queryKeys } from '#lib/query/query-keys.js';
+	import {
+		getRosettaDisplayState,
+		isLocalRosettaEnvironment,
+		isRosettaDisplayEnabled,
+		openRosettaDisplay,
+		type RosettaDisplayState
+	} from '#lib/rosetta/bridge.js';
 	import { APIError } from '#lib/services/api-service.js';
 	import { containerService } from '#lib/services/container-service.js';
 	import { projectWorkspaceService } from '#lib/services/project-workspace-service.js';
@@ -433,9 +441,60 @@
 		return '/containers';
 	});
 
+	const hasRosettaDisplay = $derived(
+		isLocalRosettaEnvironment(currentEnvId) &&
+			!!container?.state?.running &&
+			isRosettaDisplayEnabled(container?.labels)
+	);
+	let rosettaDisplayState = $state<RosettaDisplayState | null>(null);
+
+	$effect(() => {
+		if (!hasRosettaDisplay || !container?.id) {
+			rosettaDisplayState = null;
+			return;
+		}
+		let cancelled = false;
+		const id = container.id;
+		const poll = async () => {
+			try {
+				const st = await getRosettaDisplayState(id);
+				if (!cancelled) rosettaDisplayState = st;
+			} catch {
+				if (!cancelled) rosettaDisplayState = null;
+			}
+		};
+		void poll();
+		const timer = setInterval(() => void poll(), 3000);
+		return () => {
+			cancelled = true;
+			clearInterval(timer);
+		};
+	});
+
+	async function handleOpenRosettaDisplay() {
+		if (!container) return;
+		try {
+			await openRosettaDisplay({ containerId: container.id, containerName: containerDisplayName });
+		} catch (error) {
+			toast.error('Unable to open display', {
+				description: error instanceof Error ? error.message : String(error)
+			});
+		}
+	}
+
 	const containerExtraActions = $derived.by((): ActionButton[] => {
 		if (!container) return [];
 		const list: ActionButton[] = [];
+		if (hasRosettaDisplay) {
+			list.push({
+				id: 'rosetta-display',
+				action: 'base',
+				label: 'Display',
+				icon: MonitorIcon,
+				group: 'lifecycle',
+				onclick: handleOpenRosettaDisplay
+			});
+		}
 		if (canEditContainer) {
 			list.push({
 				id: 'edit',
@@ -596,6 +655,43 @@
 
 {#snippet containerTabs(container: ContainerDetails, activeTab: string)}
 	<Tabs.Content value="overview" class="h-full">
+		{#if hasRosettaDisplay}
+			<div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+				<div class="flex items-center gap-3">
+					<div class="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+						<MonitorIcon class="size-5" />
+					</div>
+					<div>
+						<div class="flex items-center gap-2 text-sm font-semibold">
+							<span>Wayland Display</span>
+							<Badge variant={rosettaDisplayState?.connected ? 'green' : 'secondary'} size="xs">
+								{rosettaDisplayState?.connected ? 'Active · Background Keepalive' : 'Starting'}
+							</Badge>
+						</div>
+						<p class="text-xs text-muted-foreground">
+							{#if rosettaDisplayState && rosettaDisplayState.width > 0}
+								{rosettaDisplayState.width}×{rosettaDisplayState.height} · {Math.round(rosettaDisplayState.refreshMhz / 1000)} Hz
+								{#if rosettaDisplayState.gpuRenderer}
+									· {rosettaDisplayState.gpuRenderer}
+								{/if}
+							{:else if rosettaDisplayState?.gpuRenderer}
+								{rosettaDisplayState.gpuRenderer}
+							{:else}
+								Hardware-accelerated display worker ready
+							{/if}
+						</p>
+					</div>
+				</div>
+				<button
+					type="button"
+					class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+					onclick={handleOpenRosettaDisplay}
+				>
+					<MonitorIcon class="size-4" />
+					<span>Open Display</span>
+				</button>
+			</div>
+		{/if}
 		<ContainerOverview
 			{container}
 			environmentId={currentEnvId}

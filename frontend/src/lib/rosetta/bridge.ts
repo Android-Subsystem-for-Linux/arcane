@@ -36,6 +36,32 @@ export interface RosettaRegistryProbeResult {
 	steps: RosettaRegistryProbeStep[];
 }
 
+export interface RosettaDisplayState {
+	containerId: string;
+	ready: boolean;
+	activeWindows: number;
+	surfaceAttached: boolean;
+	width: number;
+	height: number;
+	refreshMhz: number;
+	gpuVendor: string;
+	gpuRenderer: string;
+	gpuVersion: string;
+	pointerLocked: boolean;
+	imeActive: boolean;
+}
+
+export const ROSETTA_DISPLAY_LABEL = 'dev.rosetta.display';
+export const ROSETTA_AUDIO_LABEL = 'dev.rosetta.audio';
+
+export function isLocalRosettaEnvironment(environmentId: string | undefined | null): boolean {
+	return isRosettaBridgeAvailable() && environmentId === '0';
+}
+
+export function isRosettaDisplayEnabled(labels: Record<string, string> | undefined | null): boolean {
+	return labels?.[ROSETTA_DISPLAY_LABEL] === 'true';
+}
+
 interface NativeWebMessageBridge {
 	postMessage(message: string): void;
 	onmessage: ((event: MessageEvent<string>) => void) | null;
@@ -153,6 +179,31 @@ export async function updateRosettaDaemonConfig(config: RosettaDaemonConfig): Pr
 export async function probeRosettaRegistry(target: string): Promise<RosettaRegistryProbeResult> {
 	const raw = await callBridge<string>('probeRegistry', { target }, 25_000);
 	return JSON.parse(raw) as RosettaRegistryProbeResult;
+}
+
+export async function openRosettaDisplay(params: {
+	containerId: string;
+	containerName?: string;
+	dark?: boolean;
+	oled?: boolean;
+}): Promise<void> {
+	const root = typeof document !== 'undefined' ? document.documentElement : null;
+	const dark = params.dark ?? (root ? getComputedStyle(root).colorScheme === 'dark' : false);
+	const oled = params.oled ?? (root ? root.classList.contains('oled') : false);
+	await callBridge<{ ok: boolean }>('openDisplay', {
+		containerId: params.containerId,
+		containerName: params.containerName ?? params.containerId.slice(0, 12),
+		dark,
+		oled
+	});
+}
+
+export async function getRosettaDisplayState(containerId: string): Promise<RosettaDisplayState | null> {
+	return callBridge<RosettaDisplayState | null>('getDisplayState', { containerId });
+}
+
+export async function listRosettaDisplays(): Promise<RosettaDisplayState[]> {
+	return callBridge<RosettaDisplayState[]>('listDisplays');
 }
 
 export function parseDaemonConfig(raw: string): RosettaDaemonConfig {

@@ -502,6 +502,10 @@ snapshots:
 					"specifier": "npm:typescript@^7.0.2",
 					"version": "typescript@7.0.2",
 				},
+				"esbuild": {
+					"specifier": ">=0.28.1",
+					"version": "0.28.2",
+				},
 				"eslint": {
 					"specifier": "^10.15.0",
 					"version": "10.15.0",
@@ -514,9 +518,21 @@ snapshots:
 					"specifier": "^4.7.0",
 					"version": "4.7.0",
 				},
+				"lightningcss": {
+					"specifier": "^1.33.0",
+					"version": "1.33.0",
+				},
 				"paneforge": {
 					"specifier": "^1.0.2",
 					"version": "1.0.2",
+				},
+				"postcss": {
+					"specifier": ">=8.5.23",
+					"version": "8.5.33",
+				},
+				"postcss-selector-parser": {
+					"specifier": "^7.2.1",
+					"version": "7.2.1",
 				},
 				"shadcn-svelte": {
 					"specifier": "^1.8.1",

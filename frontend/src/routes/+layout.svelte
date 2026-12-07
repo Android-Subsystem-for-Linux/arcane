@@ -16,6 +16,7 @@
 	import { IsMobile } from '#lib/hooks/is-mobile.svelte.js';
 	import { IsTablet } from '#lib/hooks/is-tablet.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { isRosettaBridgeAvailable } from '#lib/rosetta/bridge.js';
 	import { isAuthPagePath } from '#lib/services/api-service.js';
 	import settingsStore from '#lib/stores/config-store.svelte.js';
 	import userStore from '#lib/stores/user-store.svelte.js';
@@ -29,8 +30,8 @@
 	let { data, children }: LayoutProps = $props();
 
 	onMount(() => {
-		if (!dev && 'serviceWorker' in navigator) {
-			navigator.serviceWorker.register('/service-worker.js', { type: 'module' });
+		if (!dev && !isRosettaBridgeAvailable() && 'serviceWorker' in navigator) {
+			navigator.serviceWorker.register('/service-worker.js', { type: 'module' }).catch(() => {});
 		}
 	});
 

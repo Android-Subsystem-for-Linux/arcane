@@ -15,15 +15,15 @@
 <button
 	type="button"
 	class={cn(
-		'bg-primary text-primary-foreground shadow-md hover:bg-primary/90 focus-visible:ring-ring',
-		'flex-shrink-0 rounded-full transition-all duration-200 ease-out active:scale-95',
+		'bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_6px_16px_-6px_rgba(194,24,91,0.5)] hover:bg-primary/92 focus-visible:ring-2 focus-visible:ring-ring',
+		'flex-shrink-0 rounded-full transition-all duration-150 ease-out active:scale-94',
 		'flex items-center justify-center',
-		showLabels ? 'size-13 sm:size-14' : 'size-12 sm:size-13'
+		showLabels ? 'size-12 sm:size-13' : 'size-11 sm:size-12'
 	)}
 	aria-label={m.mobile_navigation()}
 	{onclick}
 	data-testid="mobile-nav-open"
 >
-	<LayoutGridIcon class={showLabels ? 'size-8 sm:size-8.5' : 'size-7.5 sm:size-8'} aria-hidden="true" />
+	<LayoutGridIcon class={showLabels ? 'size-6 sm:size-6.5' : 'size-5.5 sm:size-6'} aria-hidden="true" />
 	<span class="sr-only">{m.mobile_navigation()}</span>
 </button>

@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	let scrollLockCount = 0;
+</script>
+
 <script lang="ts">
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
@@ -32,6 +36,20 @@
 		open = newOpen;
 		onOpenChange?.(newOpen);
 	}
+
+	$effect(() => {
+		if (!open || typeof document === 'undefined') return;
+		scrollLockCount += 1;
+		document.documentElement.classList.add('arcane-scroll-lock');
+		document.body.classList.add('arcane-scroll-lock');
+		return () => {
+			scrollLockCount = Math.max(0, scrollLockCount - 1);
+			if (scrollLockCount === 0) {
+				document.documentElement.classList.remove('arcane-scroll-lock');
+				document.body.classList.remove('arcane-scroll-lock');
+			}
+		};
+	});
 </script>
 
 {#snippet renderTitle()}
@@ -145,6 +163,11 @@
 {/if}
 
 <style>
+	:global(html.arcane-scroll-lock),
+	:global(body.arcane-scroll-lock) {
+		overflow: hidden !important;
+	}
+
 	:global(html:has([data-slot='dialog-overlay'][data-state='open'])),
 	:global(body:has([data-slot='dialog-overlay'][data-state='open'])) {
 		overflow: hidden !important;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -7,6 +8,7 @@
 	import ImageRegistrySearchDialog from '#lib/components/dialogs/image-registry-search-dialog.svelte';
 	import EnvironmentDestinationSelect from '#lib/components/form/environment-destination-select.svelte';
 	import PruneModePicker from '#lib/components/prune/prune-mode-picker.svelte';
+	import ExpandedSplitPanel from '#lib/components/rosetta/expanded-split-panel.svelte';
 	import SettingsRow from '#lib/components/settings/settings-row.svelte';
 	import SettingsSection from '#lib/components/settings/settings-section.svelte';
 	import ImagePullSheet from '#lib/components/sheets/image-pull-sheet.svelte';
@@ -38,6 +40,7 @@
 		listScopes,
 		readableEnvironments,
 		readEachEnvironment,
+		rowKey,
 		withFailedEnvironments
 	} from '#lib/utils/environments.js';
 	import { bytes } from '#lib/utils/formatting.js';
@@ -328,19 +331,63 @@
 			iconColor: 'text-warning'
 		}
 	]);
+	const inspectedImage = $derived(
+		pageState.selectedIds.length === 1 ? images.data.find((item) => rowKey(item) === pageState.selectedIds[0]) : undefined
+	);
+	const inspectedImageTitle = $derived(
+		inspectedImage ? (inspectedImage.repoTags[0] || `${inspectedImage.repo}:${inspectedImage.tag}` || inspectedImage.id.slice(0, 12)) : ''
+	);
 </script>
 
 <ResourcePageLayout title={m.images()} {actionButtons} {statCards}>
 	{#snippet mainContent()}
 		{#if resourcesReady}
 			{#key pageState.scope}
-				<ImageTable
-					images={withFailedEnvironments(images, countFailures)}
-					bind:selectedIds={pageState.selectedIds}
-					bind:requestOptions={pageState.requestOptions}
-					onRetry={refresh}
-					refreshError={imagesQuery.error}
-				/>
+				<ExpandedSplitPanel
+					detailOpen={!!inspectedImage}
+					detailTitle={inspectedImageTitle}
+					onClose={() => (pageState.selectedIds = [])}
+				>
+					{#snippet list()}
+						<ImageTable
+							images={withFailedEnvironments(images, countFailures)}
+							bind:selectedIds={pageState.selectedIds}
+							bind:requestOptions={pageState.requestOptions}
+							onRetry={refresh}
+							refreshError={imagesQuery.error}
+						/>
+					{/snippet}
+					{#snippet detail()}
+						{#if inspectedImage}
+							<div class="space-y-3 text-xs">
+								<dl class="space-y-2">
+									<div>
+										<dt class="text-muted-foreground">{m.resource_repository_cap()} / {m.tag()}</dt>
+										<dd class="font-mono break-all">{inspectedImageTitle}</dd>
+									</div>
+									<div>
+										<dt class="text-muted-foreground">{m.common_image_id()}</dt>
+										<dd class="font-mono break-all">{inspectedImage.id.replace(/^sha256:/, '').slice(0, 16)}</dd>
+									</div>
+									<div>
+										<dt class="text-muted-foreground">{m.common_size()}</dt>
+										<dd class="tabular-nums">{bytes.format(inspectedImage.size, { unitSeparator: ' ' })}</dd>
+									</div>
+									<div>
+										<dt class="text-muted-foreground">{m.common_status()}</dt>
+										<dd>{inspectedImage.inUse ? m.common_in_use() : m.common_unused()}</dd>
+									</div>
+								</dl>
+								<a
+									href={resolve('/(app)/images/[imageId]', { imageId: inspectedImage.id })}
+									class="inline-flex w-full items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+								>
+									{m.common_view_details()}
+								</a>
+							</div>
+						{/if}
+					{/snippet}
+				</ExpandedSplitPanel>
 			{/key}
 		{/if}
 	{/snippet}

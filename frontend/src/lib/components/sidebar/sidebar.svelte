@@ -11,7 +11,6 @@
 	import type { ComponentProps } from 'svelte';
 
 	import ActivityCenterTrigger from '#lib/components/activity/activity-center-trigger.svelte';
-	import VersionInfoDialog from '#lib/components/dialogs/version-info-dialog.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { useSidebar } from '#lib/components/ui/sidebar/index.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -52,7 +51,6 @@
 	const sidebar = useSidebar();
 
 	const storeUser = userStore;
-	let showVersionDialog = $state(false);
 	const effectiveUser = $derived(storeUser.current ?? user);
 
 	const isCollapsed = $derived(sidebar.state === 'collapsed');
@@ -68,26 +66,19 @@
 	const adminItems = $derived(filterByPermissions(navigationItems.adminItems, effectiveUser ?? null, permissionsManifest));
 </script>
 
-<VersionInfoDialog
-	bind:open={showVersionDialog}
-	onOpenChange={(open) => (showVersionDialog = open)}
-	versionInfo={versionInformation}
-	debugMode={false}
-/>
-
 <Sidebar.Root {collapsible} {variant} {...restProps}>
 	<Sidebar.Header collapsed={isCollapsed}>
 		<SidebarLogo {isCollapsed} />
 	</Sidebar.Header>
 	<Sidebar.Content>
-		{#if overviewItems.length > 0}
-			<SidebarItemGroup label={m.sidebar_overview()} items={overviewItems} />
+		{#if resourceItems.length > 0}
+			<SidebarItemGroup label={m.resources()} items={resourceItems} />
 		{/if}
 		{#if deployItems.length > 0}
 			<SidebarItemGroup label={m.deploy()} items={deployItems} />
 		{/if}
-		{#if resourceItems.length > 0}
-			<SidebarItemGroup label={m.resources()} items={resourceItems} />
+		{#if overviewItems.length > 0}
+			<SidebarItemGroup label={m.sidebar_overview()} items={overviewItems} />
 		{/if}
 		{#if swarmItems.length > 0}
 			<SidebarItemGroup label={m.swarm()} items={swarmItems} />
@@ -110,18 +101,8 @@
 				<SidebarPinButton class="size-9.5" />
 			</div>
 		{:else}
-			<div class="flex items-center gap-1">
-				<button
-					type="button"
-					onclick={() => (showVersionDialog = true)}
-					class="min-w-0 flex-1 cursor-pointer truncate pl-2.5 text-left text-xs font-medium text-muted-foreground tabular-nums transition-colors hover:text-foreground"
-				>
-					{m.sidebar_version({
-						version: versionInformation?.displayVersion ?? versionInformation?.currentVersion ?? m.common_unknown()
-					})}
-				</button>
-				<ActivityCenterTrigger collapsed compact class="mx-0" />
-			</div>
+			<!-- No version line: it would be the bundled Arcane UI's version, which users read as Rosetta's. -->
+			<ActivityCenterTrigger compact />
 			<div class="flex items-center gap-1">
 				{#if effectiveUser}
 					<div class="min-w-0 flex-1">

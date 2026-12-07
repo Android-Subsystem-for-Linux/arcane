@@ -41,8 +41,8 @@
 	data-size={size}
 	data-variant={variant}
 	class={cn(
-		'group relative isolate gap-0 overflow-hidden rounded-xl border border-border/70 bg-card/10 p-0 text-card-foreground shadow-none transition-colors duration-200',
-		variant === 'glass' && 'bg-card/60 shadow-xs backdrop-blur-md dark:bg-surface/40',
+		'group relative isolate gap-0 overflow-hidden rounded-xl border border-border/80 bg-card p-0 text-card-foreground shadow-(--surface-highlight) transition-colors duration-200',
+		variant === 'glass' && 'bg-card/85 shadow-surface backdrop-blur-md',
 		variant === 'embedded' && 'max-md:rounded-none max-md:border-0 max-md:bg-transparent',
 		onclick && 'cursor-pointer',
 		onclick &&

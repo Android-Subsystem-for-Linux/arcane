@@ -16,8 +16,47 @@ import {
 } from '../utils/table-actions.util';
 import { waitForDialogReady } from '../utils/playwright.util';
 
+declare global {
+	interface Window {
+		captureLaunchMessage(raw: string): void;
+	}
+}
+
 test.describe('Management', () => {
 	const CONTAINERS_ROUTE = '/containers';
+
+	test('releases the Android launch screen after the container query resolves', async ({
+		page
+	}) => {
+		const reports: string[] = [];
+		await page.exposeFunction('captureLaunchMessage', (raw: string) => {
+			const message = JSON.parse(raw);
+			if (message.method === 'firstPage') reports.push(message.params.kind);
+		});
+		await page.addInitScript(() => {
+			Object.assign(window, { rosettaBridge: { postMessage: window.captureLaunchMessage } });
+		});
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const requested = page.waitForRequest((request) =>
+			/\/api\/agents\/[^/]+\/containers$/.test(new URL(request.url()).pathname)
+		);
+		await page.route(/\/api\/agents\/[^/]+\/containers(?:\?|$)/, async (route) => {
+			await gate;
+			await route.continue();
+		});
+		try {
+			await page.goto(CONTAINERS_ROUTE, { waitUntil: 'commit' });
+			await requested;
+			expect(reports).toEqual([]);
+		} finally {
+			release();
+		}
+		await expect.poll(() => reports).toEqual(['containers']);
+		await expect(page.locator('main h1')).toBeVisible();
+	});
 
 	const structuredContainerLog = {
 		level: 'stdout',

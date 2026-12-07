@@ -12,7 +12,6 @@ export default async function authSetup(project: TestProject) {
 	try {
 		const page = await browser.newPage({ baseURL });
 		const currentPassword = await authUtil.login(page);
-		await page.waitForURL('/dashboard');
 		await authUtil.changeDefaultPassword(page, currentPassword, authUtil.TEST_PASSWORD);
 		await page.context().storageState({ path: authStateFile });
 	} finally {

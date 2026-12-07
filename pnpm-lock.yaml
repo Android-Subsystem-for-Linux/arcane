@@ -477,6 +477,8 @@ snapshots:
 					"version": "2.2.563",
 				},
 				"@inlang/paraglide-js": "3.2.2",
+				"@inlang/plugin-m-function-matcher": "2.4.3",
+				"@inlang/plugin-message-format": "4.6.0",
 				"@shadcn/lint": {
 					"specifier": "^0.2.5",
 					"version": "0.2.5",
@@ -509,6 +511,10 @@ snapshots:
 					"specifier": "npm:typescript@^7.0.2",
 					"version": "typescript@7.0.2",
 				},
+				"esbuild": {
+					"specifier": ">=0.28.1",
+					"version": "0.28.2",
+				},
 				"eslint": {
 					"specifier": "^10.16.0",
 					"version": "10.16.0",
@@ -521,9 +527,21 @@ snapshots:
 					"specifier": "^4.9.0",
 					"version": "4.9.0",
 				},
+				"lightningcss": {
+					"specifier": "^1.33.0",
+					"version": "1.33.0",
+				},
 				"paneforge": {
 					"specifier": "^1.0.2",
 					"version": "1.0.2",
+				},
+				"postcss": {
+					"specifier": ">=8.5.23",
+					"version": "8.5.34",
+				},
+				"postcss-selector-parser": {
+					"specifier": "^7.2.1",
+					"version": "7.2.1",
 				},
 				"shadcn-svelte": {
 					"specifier": "^1.8.2",
@@ -646,20 +664,43 @@ snapshots:
 			"integrity": "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==",
 			"engines": {"node": ">=6.9.0"},
 			"dependencies": {
-				"@babel/helper-validator-identifier": "7.29.7",
+				"@babel/helper-validator-identifier": "7.29.17",
 				"js-tokens": "4.0.0",
 				"picocolors": "1.1.1",
 			},
 		},
 
-		"@babel/helper-validator-identifier@7.29.7": {
-			"integrity": "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==",
+		"@babel/helper-string-parser@7.29.17": {
+			"integrity": "sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ==",
 			"engines": {"node": ">=6.9.0"},
+		},
+
+		"@babel/helper-validator-identifier@7.29.17": {
+			"integrity": "sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==",
+			"engines": {"node": ">=6.9.0"},
+		},
+
+		"@babel/parser@7.29.18": {
+			"integrity": "sha512-4FReFlhYgNWMP0TtJaRKdaaARKakI6Gy6j47eOX5fEqVDO3UyftaxM9vHWvGLgWcX88sYJ8w+3ofHuBTrrpXDA==",
+			"engines": {"node": ">=6.0.0"},
+			"hasBin": true,
+			"dependencies": {
+				"@babel/types": "7.29.18",
+			},
 		},
 
 		"@babel/runtime@7.29.16": {
 			"integrity": "sha512-LKBjGopxrQE0aFucNL69OyyyF143MOWUULEOftU3oCgyD35Sy84UUpVnt/sNvTb7ZmCyALSt7om+fojlW35zYQ==",
 			"engines": {"node": ">=6.9.0"},
+		},
+
+		"@babel/types@7.29.18": {
+			"integrity": "sha512-mE7CnaDw8d6YZeACu9N6OVAI/XJ0G4QmWGBfQ0jC+1UOvZheAwPeygLhDZ1sCce9lR4q/NuCfa4r6Jqs86Mgcg==",
+			"engines": {"node": ">=6.9.0"},
+			"dependencies": {
+				"@babel/helper-string-parser": "7.29.17",
+				"@babel/helper-validator-identifier": "7.29.17",
+			},
 		},
 
 		"@blazediff/core@1.10.0": {
@@ -1495,10 +1536,44 @@ snapshots:
 			},
 		},
 
+		"@inlang/plugin-m-function-matcher@2.4.3": {
+			"integrity": "sha512-0jlW4nZ1RDCFqLRZ1FO/dwvV7uhyuHLEzr7vudmCHqt3Qil5/mfCO5i5cvvls120lpoybmdbpwWy/Dvu5SMMGQ==",
+			"peerDependencies": {
+				"@typescript-eslint/types": {
+					"version": "8.74.0",
+					"below": true,
+				},
+			},
+			"dependencies": {
+				"@babel/parser": "7.29.18",
+				"@inlang/sdk": "4.2.0",
+				"svelte": "5.59.2",
+			},
+		},
+
+		"@inlang/plugin-message-format@4.6.0": {
+			"integrity": "sha512-DK2GZvypDygLchnUaFK/RdCIm2baiRlQftOiesGNKDtjNqioqWHnnu0zg6NKNlo3kD42h5xlRCke7zEjBFzZrg==",
+			"dependencies": {
+				"@inlang/sdk": "4.2.0",
+				"@sinclair/typebox": "0.31.30",
+			},
+		},
+
 		"@inlang/recommend-sherlock@0.2.2": {
 			"integrity": "sha512-HKhzE++z+G9ZhiQGChxIB7XJMdVhS93iyNSHWQeMdKrKxqfkLXXQXIV15xB11IvH7qeB00Cca+wtPmFIRwlsrA==",
 			"dependencies": {
 				"comment-json": "4.6.2",
+			},
+		},
+
+		"@inlang/sdk@4.2.0": {
+			"integrity": "sha512-Cmaqvn34wsxiF27318Zw2rg+017HHNJWV5MH8rfyVKVANZNpzlztxzRbFienE/gASMLD8oluYHHolIb/p6Egrw==",
+			"engines": {"node": ">=20.0.0"},
+			"dependencies": {
+				"@lix-js/sdk": "0.20.1",
+				"@sinclair/typebox": "0.31.30",
+				"kysely": "0.29.9",
+				"uuid": "14.0.3",
 			},
 		},
 

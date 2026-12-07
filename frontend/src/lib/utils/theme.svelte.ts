@@ -12,20 +12,20 @@ export type ApplicationThemeOption = Pick<ThemeDefinition, 'id' | 'name' | 'desc
 const DEFAULT_THEME_OPTION: ApplicationThemeOption = {
 	id: 'default',
 	light: {
-		background: '#fafafa',
-		sidebar: '#f3f4f6',
-		card: '#ffffff',
-		border: '#d4d4d8',
-		foreground: '#18181b',
-		primary: '#8b5cf6'
+		background: '#fbecef',
+		sidebar: '#f8e2e8',
+		card: '#fff8fa',
+		border: '#ecc5d4',
+		foreground: '#61354e',
+		primary: '#c2185b'
 	},
 	dark: {
-		background: '#24262b',
-		sidebar: '#1c1f24',
-		card: '#31343a',
-		border: '#4a4f58',
-		foreground: '#f5f7fa',
-		primary: '#a855f7'
+		background: '#241b2b',
+		sidebar: '#1d1523',
+		card: '#2e2336',
+		border: '#44314f',
+		foreground: '#fbecef',
+		primary: '#fb639b'
 	}
 };
 
@@ -69,7 +69,8 @@ const APP_THEME_STYLE_ID = 'arcane-app-theme';
 const OLED_CLASS = 'oled';
 const DARK_CLASS = 'dark';
 const OLED_THEME_COLOR = '#000000';
-const DEFAULT_ACCENT_COLOR = 'oklch(0.606 0.25 292.717)';
+const DEFAULT_ACCENT_COLOR = '#c2185b';
+const DEFAULT_ACCENT_COLOR_DARK = '#fb639b';
 
 let htmlClassObserver: MutationObserver | null = null;
 
@@ -119,7 +120,7 @@ export function resolveThemePrimary(isDarkMode: boolean): string {
 	const theme = findApplicationTheme(appearanceState.theme);
 
 	if (!theme) {
-		return DEFAULT_ACCENT_COLOR;
+		return isDarkMode ? DEFAULT_ACCENT_COLOR_DARK : DEFAULT_ACCENT_COLOR;
 	}
 
 	return isDarkMode ? theme.dark.primary : theme.light.primary;

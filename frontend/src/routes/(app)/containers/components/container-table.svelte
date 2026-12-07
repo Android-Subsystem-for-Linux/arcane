@@ -43,10 +43,16 @@
 		ZapIcon,
 		AlertIcon,
 		InfoIcon,
-		HealthIcon
+		HealthIcon,
+		MonitorIcon
 	} from '#lib/icons/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { queryKeys } from '#lib/query/query-keys.js';
+	import {
+		isLocalRosettaEnvironment,
+		isRosettaDisplayEnabled,
+		openRosettaDisplay
+	} from '#lib/rosetta/bridge.js';
 	import { activityStore } from '#lib/stores/activity.store.svelte.js';
 	import settingsStore from '#lib/stores/config-store.svelte.js';
 	import { environmentStore } from '#lib/stores/environment.store.svelte.js';
@@ -866,6 +872,20 @@
 {/snippet}
 
 {#snippet StateActions(item: ContainerRow, status: ActionStatus)}
+	{#if !status && item.state === 'running' && isLocalRosettaEnvironment(item.environmentId) && isRosettaDisplayEnabled(item.labels)}
+		<span class="flex size-7 shrink-0 items-center justify-center">
+			<ArcaneButton
+				action="base"
+				tone="ghost"
+				size="icon"
+				class="size-7 text-primary! hover:bg-primary/10"
+				onclick={() => void openRosettaDisplay({ containerId: item.id, containerName: getContainerDisplayName(item) })}
+				disabled={!resourcesCurrent || isBulkActionRunning}
+				icon={MonitorIcon}
+				title="Display"
+			/>
+		</span>
+	{/if}
 	{#if canStartContainers || canStopContainers}
 		<span class="flex size-7 shrink-0 items-center justify-center">
 			{#if !status && item.state !== 'running' && hasPermission('containers:start', item.environmentId)}
@@ -1077,6 +1097,15 @@
 			{@render StateActions(item, getRowActionStatus(item))}
 		{/if}
 		<RowActionsMenu name={getContainerDisplayName(item)}>
+			{#if item.state === 'running' && isLocalRosettaEnvironment(envId) && isRosettaDisplayEnabled(item.labels)}
+				<DropdownMenu.Item
+					onclick={() => void openRosettaDisplay({ containerId: item.id, containerName: getContainerDisplayName(item) })}
+					disabled={isBulkActionRunning || !!status}
+				>
+					<MonitorIcon class="size-4" />
+					Display
+				</DropdownMenu.Item>
+			{/if}
 			<DropdownMenu.Item
 				onclick={() =>
 					goto(resolve(`/(app)/containers/[containerId]?env=${encodeURIComponent(envId)}`, { containerId: item.id }))}

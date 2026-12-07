@@ -8,6 +8,7 @@
 	import BackdropImage from '#lib/components/backdrop/backdrop-image.svelte';
 	import MobileNav from '#lib/components/mobile-nav/mobile-nav.svelte';
 	import OperationWatchDialog from '#lib/components/operation-watch-dialog.svelte';
+	import EngineStatusBar from '#lib/components/rosetta/engine-status-bar.svelte';
 	import AppSidebar from '#lib/components/sidebar/sidebar.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { navigationItems, filterByPermissions, type NavigationItem } from '#lib/config/navigation-config.js';
@@ -126,30 +127,45 @@
 	{/key}
 {/snippet}
 
-<Sidebar.Provider class={isMobile.current ? 'h-auto min-h-dvh' : 'isolate'}>
-	{#if isMobile.current}
-		<main class="relative z-(--arcane-z-content) flex-1">
-			<section class="px-3 pt-5 pb-(--mobile-floating-nav-offset,6rem)">
-				{@render page()}
-			</section>
-		</main>
-
-		<MobileNav {user} {versionInformation} {swarmEnabled} {podmanStatuses} {permissionsManifest} />
-	{:else}
-		<BackdropImage />
-		<AppSidebar {versionInformation} {user} {swarmEnabled} {podmanStatuses} {permissionsManifest} />
-
-		<div class="relative z-(--arcane-z-content) my-2 mr-2 h-screen-inset-1 min-w-0 flex-1">
-			<!-- The glass lives on its own layer so it never becomes the containing block for fixed page content. -->
-			<div aria-hidden="true" class="shell-glass pointer-events-none absolute inset-0 rounded-2xl"></div>
-			<main data-slot="shell-main" class="relative h-full overflow-y-auto rounded-2xl">
-				<section class="h-full p-3 sm:p-5">
+{#if isMobile.current}
+	<div class="flex min-h-dvh w-full flex-col pr-(--rosetta-inset-right) pl-(--rosetta-inset-left)">
+		<!-- Opaque backing for the transparent Android status bar, so scrolled content never runs under the clock. -->
+		<div
+			aria-hidden="true"
+			class="pointer-events-none fixed inset-x-0 top-0 z-(--arcane-z-app-chrome) h-(--rosetta-inset-top) bg-background"
+		></div>
+		<Sidebar.Provider class="h-auto min-h-0 flex-1">
+			<!-- The launch screen docks its title onto the page h1, so this top offset is part of the hand-off. -->
+			<main class="rosetta-panel relative z-(--arcane-z-content) flex-1 pt-(--rosetta-mobile-top)">
+				<section class="px-3 pt-4 pb-(--mobile-floating-nav-offset,6rem)">
 					{@render page()}
 				</section>
 			</main>
-		</div>
-	{/if}
-</Sidebar.Provider>
+
+			<MobileNav {user} {swarmEnabled} {podmanStatuses} {permissionsManifest} />
+		</Sidebar.Provider>
+	</div>
+{:else}
+	<div
+		class="flex h-dvh w-full flex-col overflow-hidden pt-(--rosetta-inset-top) pr-(--rosetta-inset-right) pl-(--rosetta-inset-left)"
+	>
+		<Sidebar.Provider class="isolate min-h-0 h-full flex-1">
+			<BackdropImage />
+			<AppSidebar {versionInformation} {user} {swarmEnabled} {podmanStatuses} {permissionsManifest} />
+
+			<div class="relative z-(--arcane-z-content) my-2 mr-2 h-full-inset-1 min-w-0 flex-1">
+				<!-- The glass lives on its own layer so it never becomes the containing block for fixed page content. -->
+				<div aria-hidden="true" class="shell-glass pointer-events-none absolute inset-0 rounded-2xl"></div>
+				<main data-slot="shell-main" class="rosetta-panel relative h-full overflow-y-auto rounded-2xl">
+					<section class="h-full p-3 sm:p-5">
+						{@render page()}
+					</section>
+				</main>
+			</div>
+		</Sidebar.Provider>
+		<EngineStatusBar />
+	</div>
+{/if}
 
 {#if canReadActivities}
 	<ActivityCenter />

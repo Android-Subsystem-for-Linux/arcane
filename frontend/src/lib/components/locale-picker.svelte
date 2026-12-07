@@ -31,29 +31,8 @@
 	const queryClient = useQueryClient();
 
 	const locales: Record<string, string> = {
-		cs: 'Čeština',
-		da: 'Dansk',
-		de: 'Deutsch',
-		el: 'Ελληνικά',
 		en: 'English',
-		eo: 'Esperanto',
-		es: 'Español',
-		fr: 'Français',
-		hu: 'Magyar',
-		id: 'Bahasa Indonesia',
-		it: 'Italiano',
-		ja: '日本語',
-		ko: '한국어',
-		nl: 'Nederlands',
-		pl: 'Polski',
-		'pt-BR': 'Português brasileiro',
-		'pt-PT': 'Português (Portugal)',
-		ru: 'Русский',
-		sv: 'Svenska',
-		tr: 'Türkçe',
-		uk: 'Українська',
-		vi: 'Tiếng Việt',
-		'zh-CN': '中文',
+		'zh-CN': '简体中文',
 		'zh-TW': '繁體中文'
 	};
 

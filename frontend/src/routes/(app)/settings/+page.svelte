@@ -11,6 +11,7 @@
 	let { data }: PageProps = $props();
 
 	const accountPreferencesUrl = '/account?tab=preferences';
+	const rosettaSettingsUrl = resolve('/(app)/settings/rosetta');
 </script>
 
 <SettingsIndexPage
@@ -21,6 +22,9 @@
 		{ id: 'environment', title: m.resource_environment_cap(), urls: getSettingsSubpageUrlsInNavOrder() },
 		{ id: 'personal', title: m.personal(), urls: [accountPreferencesUrl] }
 	]}
+	navOnlyDescriptions={{
+		[rosettaSettingsUrl]: () => m.rosetta_engine_description()
+	}}
 	extraCategories={[
 		{
 			id: 'account-preferences',

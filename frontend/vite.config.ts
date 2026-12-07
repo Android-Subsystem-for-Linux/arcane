@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { emitLegacyWebView } from './legacy-webview/index.mjs';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -41,11 +43,18 @@ export default defineConfig(({ command }) => ({
 		tailwindcss(),
 		sveltekit({
 			preprocess: vitePreprocess(),
-			adapter: adapter({
-				pages: process.env['BUILD_PATH'] ?? '../backend/frontend/dist',
-				fallback: 'index.html',
-				precompress: true
-			})
+			serviceWorker: { register: false },
+			adapter: (() => {
+				const buildPath = process.env['BUILD_PATH'] ?? '../backend/frontend/dist';
+				const base = adapter({ pages: buildPath, fallback: 'index.html', precompress: true });
+				return {
+					name: base.name,
+					async adapt(builder) {
+						await base.adapt(builder);
+						await emitLegacyWebView(path.resolve(buildPath));
+					}
+				};
+			})()
 		}),
 		paraglideVitePlugin({
 			project: './project.inlang',
@@ -60,10 +69,11 @@ export default defineConfig(({ command }) => ({
 		})
 	]),
 	build: {
-		target: 'es2022',
+		target: 'chrome74',
 		rolldownOptions: {
 			checks: {
-				pluginTimings: false
+				pluginTimings: false,
+				toleratedTransform: false
 			},
 			output: {
 				codeSplitting: {

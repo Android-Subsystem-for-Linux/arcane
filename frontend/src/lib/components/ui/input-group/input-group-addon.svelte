@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
@@ -32,6 +33,9 @@
 	}: HTMLAttributes<HTMLDivElement> & {
 		align?: InputGroupAddonAlign;
 	} = $props();
+
+	const inputGroup = getContext<{ registerAddon: (align: string) => () => void } | undefined>('arcane:input-group');
+	$effect.pre(() => inputGroup?.registerAddon(align ?? 'inline-start'));
 </script>
 
 <div

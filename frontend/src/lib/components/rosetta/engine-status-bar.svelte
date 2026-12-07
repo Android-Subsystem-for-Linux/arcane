@@ -11,7 +11,7 @@
 
 <footer
 	data-testid="rosetta-status-bar"
-	class="rosetta-status-bar rosetta-panel relative z-(--arcane-z-content) flex shrink-0 items-center justify-between gap-2 border-t border-border/70 bg-sidebar/95 px-3 text-xs text-sidebar-foreground backdrop-blur-md"
+	class="rosetta-status-bar rosetta-panel relative z-(--arcane-z-content) flex shrink-0 items-center justify-between gap-2 border-t border-border/80 bg-sidebar/95 px-3 text-xs text-sidebar-foreground backdrop-blur-md"
 >
 	<div class="flex min-w-0 items-center gap-2">
 		<span
@@ -28,27 +28,27 @@
 		{/if}
 	</div>
 
-	<div class="flex shrink-0 items-center gap-3 tabular-nums">
+	<div class="flex shrink-0 items-center gap-3 font-mono text-2xs tabular-nums">
 		<span class="flex items-center gap-1" title="CPU">
-			<span class="text-muted-foreground">CPU</span>
-			<span class="font-medium text-primary-text">{engine.cpu.text}</span>
+			<span class="font-sans text-muted-foreground">CPU</span>
+			<span class="font-semibold text-primary-text">{engine.cpu.text}</span>
 		</span>
 
 		<span class="flex items-center gap-1" title={engine.memory.detail}>
-			<span class="text-muted-foreground">{m.rosetta_metric_memory()}</span>
-			<span class="font-medium">{engine.memory.text}</span>
+			<span class="font-sans text-muted-foreground">{m.rosetta_metric_memory()}</span>
+			<span class="font-semibold">{engine.memory.text}</span>
 			<span class="hidden text-muted-foreground @[44rem]:inline">({engine.memory.detail})</span>
 		</span>
 
 		<span class="flex items-center gap-1" title={engine.disk.detail}>
-			<span class="text-muted-foreground">{m.rosetta_metric_disk()}</span>
-			<span class="font-medium">{engine.disk.text}</span>
+			<span class="font-sans text-muted-foreground">{m.rosetta_metric_disk()}</span>
+			<span class="font-semibold">{engine.disk.text}</span>
 			<span class="hidden text-muted-foreground @[54rem]:inline">({engine.disk.detail})</span>
 		</span>
 
 		<a
 			href={resolve('/(app)/settings/rosetta')}
-			class="rounded-full bg-primary/15 px-2 py-0.5 font-medium text-primary-text transition-colors hover:bg-primary/25"
+			class="rounded-full bg-primary/14 px-2.5 py-0.5 font-sans text-2xs font-semibold text-primary-text transition-colors hover:bg-primary/22 active:scale-96"
 		>
 			Rosetta
 		</a>

@@ -117,12 +117,12 @@
 			'pointer-events-auto isolate w-49/50 max-w-md origin-bottom transform-gpu touch-pan-x touch-pinch-zoom overscroll-contain subpixel-antialiased will-change-transform contain-layout contain-paint contain-style backface-hidden',
 			'[&_:is(button,a)]:pointer-events-auto [&_:is(button,a)]:relative [&_:is(button,a)]:isolate [&_:is(button,a)]:z-(--arcane-z-raised) [&_:is(button,a)]:touch-manipulation pointer-fine:[&_:is(button,a)]:cursor-pointer',
 			'motion-reduce:transition-none motion-reduce:[&_button]:transform-none!',
-			'fixed bottom-floating-nav left-1/2 z-(--arcane-z-app-chrome) -translate-x-1/2 pointer-fine:hover:border-muted pointer-fine:hover:shadow-lg pointer-fine:hover:backdrop-blur-xl',
-			'border-border/30 bg-background/60 backdrop-blur-xl',
-			'shadow-sm transition duration-300 ease-out select-none',
+			'fixed bottom-floating-nav left-1/2 z-(--arcane-z-app-chrome) -translate-x-1/2 pointer-fine:hover:border-border pointer-fine:hover:shadow-lg',
+			'border-border/90 bg-card/94 backdrop-blur-xl',
+			'shadow-surface transition duration-300 ease-out select-none',
 			'flex items-center',
 			'rounded-3xl border',
-			showLabels ? 'gap-1.5 px-2.5 py-1.5 sm:gap-2 sm:px-3 sm:py-2' : 'gap-2.5 px-3.5 py-2 sm:gap-3 sm:px-4 sm:py-2.5',
+			showLabels ? 'gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-2' : 'gap-2 px-3 py-1.5 sm:gap-2.5 sm:px-3.5 sm:py-2',
 			visible ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-full scale-95 opacity-0',
 			className
 		)

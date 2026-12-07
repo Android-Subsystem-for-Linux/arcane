@@ -202,16 +202,16 @@
 		</Card.Header>
 		<Card.Content>
 			<div class="grid grid-cols-1 gap-3 @[34rem]:grid-cols-2 @[50rem]:grid-cols-3">
-				<div class="rounded-xl border border-border/70 bg-muted/40 p-3">
-					<div class="text-xs text-muted-foreground">{m.rosetta_docker_version()}</div>
+				<div class="rounded-lg border border-border/75 bg-muted/45 p-3">
+					<div class="text-xs font-medium text-muted-foreground">{m.rosetta_docker_version()}</div>
 					<div class="mt-1 font-mono text-sm font-semibold">{status?.dockerVersion ?? '--'}</div>
 				</div>
-				<div class="rounded-xl border border-border/70 bg-muted/40 p-3">
-					<div class="text-xs text-muted-foreground">{m.rosetta_platforms()}</div>
+				<div class="rounded-lg border border-border/75 bg-muted/45 p-3">
+					<div class="text-xs font-medium text-muted-foreground">{m.rosetta_platforms()}</div>
 					<div class="mt-1 font-mono text-sm font-semibold">linux/arm64, linux/amd64</div>
 				</div>
-				<div class="rounded-xl border border-border/70 bg-muted/40 p-3">
-					<div class="text-xs text-muted-foreground">{m.rosetta_containers_images()}</div>
+				<div class="rounded-lg border border-border/75 bg-muted/45 p-3">
+					<div class="text-xs font-medium text-muted-foreground">{m.rosetta_containers_images()}</div>
 					<div class="mt-1 text-sm font-semibold">
 						{status
 							? m.rosetta_containers_images_value({
@@ -241,6 +241,7 @@
 				<div class="flex gap-2">
 					<Input
 						id="rosetta-new-mirror"
+						mono
 						placeholder="https://mirror.example.com"
 						bind:value={newMirror}
 						disabled={!bridgeAvailable}
@@ -254,7 +255,7 @@
 					<ul class="space-y-2">
 						{#each config.registryMirrors as mirror (mirror)}
 							<li
-								class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/30 px-3 py-2"
+								class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/75 bg-muted/35 px-3 py-2"
 							>
 								<span class="min-w-0 flex-1 truncate font-mono text-xs">{mirror}</span>
 								<div class="flex items-center gap-1.5">
@@ -290,6 +291,7 @@
 				<div class="flex gap-2">
 					<Input
 						id="rosetta-new-insecure"
+						mono
 						placeholder="192.168.1.10:5000"
 						bind:value={newInsecure}
 						disabled={!bridgeAvailable}
@@ -303,7 +305,7 @@
 					<ul class="space-y-2">
 						{#each config.insecureRegistries as entry (entry)}
 							<li
-								class="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/30 px-3 py-2"
+								class="flex items-center justify-between gap-2 rounded-lg border border-border/75 bg-muted/35 px-3 py-2"
 							>
 								<span class="truncate font-mono text-xs">{entry}</span>
 								<Button
@@ -351,7 +353,7 @@
 			</div>
 			<div class="mt-3 max-w-xs space-y-1.5">
 				<Label for="rosetta-bind-ip">{m.rosetta_bind_ip()}</Label>
-				<Input id="rosetta-bind-ip" placeholder="127.0.0.1" bind:value={config.ip} disabled={!bridgeAvailable} />
+				<Input id="rosetta-bind-ip" mono placeholder="127.0.0.1" bind:value={config.ip} disabled={!bridgeAvailable} />
 			</div>
 		</Card.Content>
 	</Card.Root>
@@ -365,6 +367,7 @@
 			<div class="flex flex-wrap gap-2">
 				<Input
 					class="min-w-56 flex-1"
+					mono
 					placeholder="https://registry-1.docker.io"
 					bind:value={probeTarget}
 					disabled={!bridgeAvailable || probing}
@@ -399,7 +402,7 @@
 			</div>
 
 			{#if probeResult}
-				<div class="mt-4 space-y-3 rounded-xl border border-border/70 bg-muted/30 p-4">
+				<div class="mt-4 space-y-3 rounded-lg border border-border/75 bg-muted/35 p-4">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<div class="flex items-center gap-2">
 							<Badge variant={probeResult.ok ? 'default' : 'destructive'}>
@@ -417,7 +420,7 @@
 					<div class="grid grid-cols-2 gap-2 @[38rem]:grid-cols-3 @[52rem]:grid-cols-6">
 						{#each probeResult.steps as step (step.name)}
 							<div
-								class="rounded-lg border p-2.5 text-xs"
+								class="rounded-md border p-2.5 text-xs"
 								class:border-success={step.status === 'ok'}
 								class:border-destructive={step.status === 'error'}
 								class:border-border={step.status === 'skipped'}

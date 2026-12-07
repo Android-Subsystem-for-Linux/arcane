@@ -46,13 +46,18 @@
 
 :root {
 	color-scheme: light;
-	--radius: 0.875rem;
+	--radius: 12px;
 	--background: #fbecef;
 	--foreground: #61354e;
 	--card: #fff8fa;
 	--card-foreground: #61354e;
 	--popover: #fff8fa;
 	--popover-foreground: #61354e;
+	--scrim: rgb(36 27 43 / 0.4);
+	--surface-highlight: inset 0 1px 0 rgb(255 255 255 / 0.72);
+	--shadow-surface-float:
+		inset 0 1px 0 rgb(255 255 255 / 0.72), 0 10px 30px -12px rgb(97 53 78 / 0.2),
+		0 2px 8px -2px rgb(97 53 78 / 0.08);
 	--primary: #c2185b;
 	--primary-foreground: #ffffff;
 	--secondary: #fad2e8;
@@ -150,7 +155,7 @@
 	--rosetta-inset-left: env(safe-area-inset-left, 0px);
 	--rosetta-inset-right: env(safe-area-inset-right, 0px);
 	--rosetta-mobile-top: calc(var(--rosetta-inset-top) + 1.75rem);
-	--rosetta-sheet-bottom: max(0.75rem, var(--rosetta-inset-bottom));
+	--rosetta-sheet-bottom: max(16px, calc(var(--rosetta-inset-bottom, env(safe-area-inset-bottom, 0px)) + 8px));
 	--rosetta-hinge-left: 50%;
 	--rosetta-hinge-width: 0px;
 	--rosetta-hinge-top: 0px;
@@ -167,6 +172,11 @@
 	--card-foreground: #fbecef;
 	--popover: #2e2336;
 	--popover-foreground: #fbecef;
+	--scrim: rgb(16 10 20 / 0.56);
+	--surface-highlight: inset 0 1px 0 rgb(255 255 255 / 0.08);
+	--shadow-surface-float:
+		inset 0 1px 0 rgb(255 255 255 / 0.08), 0 14px 36px -12px rgb(0 0 0 / 0.58),
+		0 2px 10px -2px rgb(0 0 0 / 0.32);
 	--primary: #fb639b;
 	--primary-foreground: #241b2b;
 	--secondary: #3a2c44;
@@ -213,7 +223,7 @@
 	--button-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.18);
 	--button-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 10px 24px -14px rgb(0 0 0 / 0.5);
 	--border: rgb(250 210 232 / 14%);
-	--input: rgb(250 210 232 / 20%);
+	--input: rgb(250 210 232 / 22%);
 	--ring: #fb639b;
 
 	--sidebar: #1d1523;
@@ -244,22 +254,25 @@
 }
 
 .dark.oled:not([data-app-theme]) {
-	--background: oklch(0 0 0);
-	--shell-background: oklch(0 0 0);
-	--card: oklch(0 0 0 / 0.5);
-	--popover: oklch(0.04 0.002 285);
-	--secondary: oklch(0.1 0.004 286 / 0.55);
-	--muted: oklch(0.1 0.004 286 / 0.55);
-	--accent: oklch(0.1 0.004 286 / 0.55);
-	--border: oklch(1 0 0 / 18%);
-	--input: oklch(1 0 0 / 18%);
-	--sidebar: oklch(0.02 0.001 285 / 0.8);
-	--sidebar-border: oklch(1 0 0 / 18%);
-	--sidebar-accent: oklch(0.1 0.004 286 / 0.55);
-	--surface: oklch(0.045 0.002 285.9);
-	--bg-surface: oklch(0.02 0.001 285);
-	--glass-base: oklch(0.02 0.001 285);
-	--glass-shadow-color: oklch(0 0 0 / 0.6);
+	--background: #000000;
+	--shell-background: #000000;
+	--card: #110e14;
+	--popover: #151119;
+	--secondary: #1e1824;
+	--muted: #1a1520;
+	--accent: #241c2c;
+	--border: rgb(250 210 232 / 18%);
+	--input: rgb(250 210 232 / 26%);
+	--sidebar: #09070b;
+	--sidebar-border: rgb(250 210 232 / 18%);
+	--sidebar-accent: #1e1824;
+	--surface: #151119;
+	--bg-surface: #110e14;
+	--glass-base: #110e14;
+	--scrim: rgb(0 0 0 / 0.68);
+	--surface-highlight: inset 0 1px 0 rgb(255 255 255 / 0.1);
+	--shadow-surface-float: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 16px 40px -12px rgb(0 0 0 / 0.85);
+	--glass-shadow-color: rgb(0 0 0 / 0.65);
 }
 
 /* Over a backdrop photo the shell glass thins out and blurs harder. */
@@ -312,24 +325,26 @@ html.no-blur *::after {
 	backdrop-filter: none !important;
 }
 
-html.no-blur :is(.bg-white\/10, .bg-black\/40, .bg-black\/60) {
-	background-color: color-mix(in oklab, black 55%, transparent) !important;
+/* Solidify only frosted surface slots when blur is off so interactive states and inputs stay intact. */
+html.no-blur [data-slot='card'][data-variant='glass'],
+html.no-blur [data-testid='mobile-floating-nav'] {
+	background-color: var(--card);
 }
 
-html.no-blur [class*='bg-card/'] {
-	background-color: var(--card) !important;
+html.no-blur [data-slot='popover-content'],
+html.no-blur [data-slot='dropdown-menu-content'],
+html.no-blur [data-slot='select-content'],
+html.no-blur [data-slot='context-menu-content'],
+html.no-blur [data-slot='context-menu-sub-content'],
+html.no-blur [data-slot='tooltip-content'],
+html.no-blur [data-slot='dialog-content'],
+html.no-blur [data-slot='sheet-content'],
+html.no-blur [data-slot='drawer-content'] {
+	background-color: var(--popover);
 }
-html.no-blur [class*='bg-background/'] {
-	background-color: var(--background) !important;
-}
-html.no-blur [class*='bg-popover/'] {
-	background-color: var(--popover) !important;
-}
-html.no-blur [class*='bg-input/'] {
-	background-color: var(--input) !important;
-}
-html.no-blur [class*='bg-surface/'] {
-	background-color: var(--surface) !important;
+
+html.no-blur [data-testid='rosetta-status-bar'] {
+	background-color: var(--sidebar);
 }
 
 html.reduce-effects *,
@@ -355,14 +370,14 @@ html.reduce-effects *::after {
 }
 
 @theme inline {
-	--radius-xl: calc(var(--radius) * 1.4);
-	--radius-xs: var(--radius-xl);
-	--radius-sm: var(--radius-xl);
-	--radius-md: var(--radius-xl);
-	--radius-lg: var(--radius-xl);
-	--radius-2xl: var(--radius-xl);
-	--radius-3xl: var(--radius-xl);
-	--radius-4xl: var(--radius-xl);
+	--radius-xs: 6px;
+	--radius-sm: 8px;
+	--radius-md: 10px;
+	--radius-lg: 12px;
+	--radius-xl: 16px;
+	--radius-2xl: 20px;
+	--radius-3xl: 26px;
+	--radius-4xl: 32px;
 
 	--color-background: var(--background);
 	--color-row-hover: color-mix(in oklab, var(--primary) 8%, transparent);
@@ -438,6 +453,7 @@ html.reduce-effects *::after {
 	--shadow-glow: 0 0 8px rgb(0 0 0 / 0.25);
 	--shadow-glow-lg: 0 0 24px -8px rgb(0 0 0 / 0.4);
 	--shadow-float: 0 24px 80px -32px rgb(0 0 0 / 0.55);
+	--shadow-surface: var(--shadow-surface-float);
 	--shadow-button: var(--button-shadow);
 	--shadow-button-hover: var(--button-shadow-hover);
 
@@ -494,7 +510,7 @@ html.reduce-effects *::after {
 	--max-width-resource-name: max(16rem, 30vw);
 	--max-width-7-10: 70%;
 	--max-width-tooltip: min(calc(100vw - 2rem), 20rem);
-	--inset-floating-nav: max(1.5rem, var(--rosetta-inset-bottom, env(safe-area-inset-bottom, 0px)));
+	--inset-floating-nav: max(24px, calc(var(--rosetta-inset-bottom, env(safe-area-inset-bottom, 0px)) + 10px));
 	--color-ring: var(--ring);
 	--color-radius: var(--radius);
 	--color-sidebar: var(--sidebar);

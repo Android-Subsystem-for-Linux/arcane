@@ -105,17 +105,24 @@
 								href={item.url}
 								onclick={close}
 								aria-current={active ? 'page' : undefined}
-								class="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-center active:bg-muted/60"
+								class="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-1 py-2 text-center transition-transform duration-150 ease-out active:scale-96 active:bg-muted/60"
 							>
 								<span
 									class={cn(
-										'flex size-11 items-center justify-center rounded-2xl',
-										active ? 'bg-primary text-primary-foreground' : 'bg-muted/70 text-foreground'
+										'flex size-11 items-center justify-center rounded-xl border transition-colors',
+										active
+											? 'border-primary/70 bg-primary text-primary-foreground shadow-sm'
+											: 'border-border/60 bg-muted/65 text-foreground'
 									)}
 								>
 									<Icon size={20} aria-hidden="true" />
 								</span>
-								<span class={cn('w-full truncate text-xs', active ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+								<span
+									class={cn(
+										'w-full truncate text-xs leading-tight',
+										active ? 'font-semibold text-primary' : 'font-medium text-muted-foreground'
+									)}
+								>
 									{item.title}
 								</span>
 							</a>
@@ -125,7 +132,7 @@
 			{/each}
 		</div>
 
-		<div class="border-t border-border/40 px-4 pt-3 pb-(--rosetta-sheet-bottom)">
+		<div class="border-t border-border/60 px-4 pt-3 pb-(--rosetta-sheet-bottom)">
 			<div class="flex items-center gap-2">
 				<ThemeModeSelector class="grid min-w-0 flex-1 grid-cols-3" />
 				<LocalePicker inline={true} id="mobileLocalePicker" class="shrink-0 text-sm" />

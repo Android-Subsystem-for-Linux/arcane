@@ -188,7 +188,7 @@ export async function openRosettaDisplay(params: {
 	oled?: boolean;
 }): Promise<void> {
 	const root = typeof document !== 'undefined' ? document.documentElement : null;
-	const dark = params.dark ?? (root ? getComputedStyle(root).colorScheme === 'dark' : false);
+	const dark = params.dark ?? (root ? root.classList.contains('dark') : false);
 	const oled = params.oled ?? (root ? root.classList.contains('oled') : false);
 	await callBridge<{ ok: boolean }>('openDisplay', {
 		containerId: params.containerId,

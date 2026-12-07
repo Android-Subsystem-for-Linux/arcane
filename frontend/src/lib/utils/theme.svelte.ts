@@ -47,16 +47,102 @@ export function findApplicationTheme(id: string): ThemeDefinition | undefined {
 	return [...BUILT_IN_THEMES, ...customThemes].find((theme) => theme.id === id);
 }
 
+function supportsOklchColor(): boolean {
+	return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('color', 'oklch(0 0 0)');
+}
+
+function supportsColorMix(): boolean {
+	return (
+		typeof CSS !== 'undefined' &&
+		typeof CSS.supports === 'function' &&
+		CSS.supports('color', 'color-mix(in srgb, red 50%, transparent)')
+	);
+}
+
+function linearToSrgb(channel: number): number {
+	const clamped = Math.min(1, Math.max(0, channel));
+	const srgb = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+	return Math.round(srgb * 255);
+}
+
+function parseColorComponents(value: string): { r: number; g: number; b: number; a?: number } | null {
+	const trimmed = value.trim();
+	const hex = trimmed.match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+	if (hex) {
+		const raw = hex[1] ?? '';
+		if (raw.length === 3) {
+			return {
+				r: Number.parseInt((raw[0] ?? '0') + (raw[0] ?? '0'), 16),
+				g: Number.parseInt((raw[1] ?? '0') + (raw[1] ?? '0'), 16),
+				b: Number.parseInt((raw[2] ?? '0') + (raw[2] ?? '0'), 16)
+			};
+		}
+		const r = Number.parseInt(raw.slice(0, 2), 16);
+		const g = Number.parseInt(raw.slice(2, 4), 16);
+		const b = Number.parseInt(raw.slice(4, 6), 16);
+		const a = raw.length === 8 ? Number.parseInt(raw.slice(6, 8), 16) / 255 : undefined;
+		return { r, g, b, a };
+	}
+
+	const oklch = trimmed.match(
+		/^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(?:deg)?(?:\s*\/\s*([\d.]+)(%?))?\s*\)$/i
+	);
+	if (oklch) {
+		const L = oklch[2] === '%' ? Number(oklch[1]) / 100 : Number(oklch[1]);
+		const C = Number(oklch[3]);
+		const hRad = (Number(oklch[4]) * Math.PI) / 180;
+		const aCh = C * Math.cos(hRad);
+		const bCh = C * Math.sin(hRad);
+		const l_ = L + 0.3963377774 * aCh + 0.2158037573 * bCh;
+		const m_ = L - 0.1055613458 * aCh - 0.0638541728 * bCh;
+		const s_ = L - 0.0894841775 * aCh - 1.291485548 * bCh;
+		const l = l_ * l_ * l_;
+		const m = m_ * m_ * m_;
+		const s = s_ * s_ * s_;
+		const r = linearToSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
+		const g = linearToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
+		const b = linearToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s);
+		const alpha = oklch[5] !== undefined ? (oklch[6] === '%' ? Number(oklch[5]) / 100 : Number(oklch[5])) : undefined;
+		return { r, g, b, a: alpha };
+	}
+
+	const rgb = trimmed.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/i);
+	if (rgb) {
+		const alpha = rgb[4] !== undefined ? (rgb[5] === '%' ? Number(rgb[4]) / 100 : Number(rgb[4])) : undefined;
+		return { r: Math.round(Number(rgb[1])), g: Math.round(Number(rgb[2])), b: Math.round(Number(rgb[3])), a: alpha };
+	}
+
+	return null;
+}
+
+function normalizeThemeColor(value: string, useOklch: boolean): string {
+	if (useOklch || !value.trim().toLowerCase().startsWith('oklch(')) return value;
+	const parsed = parseColorComponents(value);
+	if (!parsed) return value;
+	return parsed.a !== undefined
+		? `rgba(${parsed.r}, ${parsed.g}, ${parsed.b}, ${Number(parsed.a.toFixed(4))})`
+		: `rgb(${parsed.r}, ${parsed.g}, ${parsed.b})`;
+}
+
 function buildThemeCss(theme: ThemeDefinition): string {
-	const block = (selector: string, palette: ThemePalette) =>
-		`${selector} { ${Object.entries({
-			...palette,
-			'bg-surface': 'var(--surface)',
-			'glass-base': 'var(--surface)',
-			'glass-tint': 'var(--primary)'
-		})
-			.map(([token, value]) => `--${token}: ${value};`)
-			.join(' ')} }`;
+	const useOklch = supportsOklchColor();
+	const block = (selector: string, palette: ThemePalette) => {
+		const declarations: string[] = [];
+		for (const [token, raw] of Object.entries(palette)) {
+			declarations.push(`--${token}: ${normalizeThemeColor(raw, useOklch)};`);
+			const parsed = parseColorComponents(raw);
+			if (parsed) {
+				declarations.push(`--${token}-rgb: ${parsed.r}, ${parsed.g}, ${parsed.b};`);
+			}
+		}
+		declarations.push('--bg-surface: var(--surface);');
+		declarations.push('--bg-surface-rgb: var(--surface-rgb);');
+		declarations.push('--glass-base: var(--surface);');
+		declarations.push('--glass-base-rgb: var(--surface-rgb);');
+		declarations.push('--glass-tint: var(--primary);');
+		declarations.push('--glass-tint-rgb: var(--primary-rgb);');
+		return `${selector} { ${declarations.join(' ')} }`;
+	};
 
 	return [
 		block(`:root[data-app-theme='${theme.id}']`, theme.light),
@@ -80,7 +166,7 @@ type AppearanceCache = {
 	appTheme?: ApplicationTheme | null;
 	themeCss?: string | null;
 	oled?: boolean;
-	accent?: { primary: string; primaryForeground: string; ring: string } | null;
+	accent?: { primary: string; primaryRgb?: string; primaryForeground: string; ring: string } | null;
 	fontSize?: number | null;
 	fonts?: FontFamilies | null;
 	noBlur?: boolean;
@@ -99,9 +185,12 @@ function updateAppearanceCache(partial: AppearanceCache): void {
 	const cls = [v.oled && OLED_CLASS, v.noBlur && 'no-blur', v.reduceEffects && 'reduce-effects'].filter(Boolean).join(' ');
 	const css = Object.entries({
 		'--primary': v.accent?.primary,
+		'--primary-rgb': v.accent?.primaryRgb,
 		'--primary-foreground': v.accent?.primaryForeground,
 		'--ring': v.accent?.ring,
+		'--ring-rgb': v.accent?.primaryRgb,
 		'--sidebar-ring': v.accent?.ring,
+		'--sidebar-ring-rgb': v.accent?.primaryRgb,
 		'font-size': v.fontSize && `${v.fontSize}px`,
 		'--font-sans-user': v.fonts?.interface,
 		'--font-mono-user': v.fonts?.monospace,
@@ -227,28 +316,45 @@ export function applyAccentColor(accentValue: string) {
 
 	if (normalizedAccent === 'default') {
 		document.documentElement.style.removeProperty('--primary');
+		document.documentElement.style.removeProperty('--primary-rgb');
 		document.documentElement.style.removeProperty('--primary-foreground');
 		document.documentElement.style.removeProperty('--ring');
+		document.documentElement.style.removeProperty('--ring-rgb');
 		document.documentElement.style.removeProperty('--sidebar-ring');
+		document.documentElement.style.removeProperty('--sidebar-ring-rgb');
 		updateAppearanceCache({ accent: null });
 		return;
 	}
 
-	document.documentElement.style.setProperty('--primary', resolvedAccent);
+	const normalizedColor = normalizeThemeColor(resolvedAccent, supportsOklchColor());
+	const parsed = parseColorComponents(resolvedAccent);
+	const primaryRgb = parsed ? `${parsed.r}, ${parsed.g}, ${parsed.b}` : undefined;
+	document.documentElement.style.setProperty('--primary', normalizedColor);
+	if (primaryRgb) {
+		document.documentElement.style.setProperty('--primary-rgb', primaryRgb);
+		document.documentElement.style.setProperty('--ring-rgb', primaryRgb);
+		document.documentElement.style.setProperty('--sidebar-ring-rgb', primaryRgb);
+	}
 
-	const foregroundColor = getContrastingForeground(resolvedAccent);
+	const foregroundColor = getContrastingForeground(normalizedColor);
 	document.documentElement.style.setProperty('--primary-foreground', foregroundColor);
 
-	const ringColor = `color-mix(in srgb, ${resolvedAccent} 50%, transparent)`;
+	const ringColor = supportsColorMix()
+		? `color-mix(in srgb, ${normalizedColor} 50%, transparent)`
+		: primaryRgb
+			? `rgba(${primaryRgb}, 0.5)`
+			: normalizedColor;
 	document.documentElement.style.setProperty('--ring', ringColor);
 	document.documentElement.style.setProperty('--sidebar-ring', ringColor);
 
-	updateAppearanceCache({ accent: { primary: resolvedAccent, primaryForeground: foregroundColor, ring: ringColor } });
+	updateAppearanceCache({
+		accent: { primary: normalizedColor, primaryRgb, primaryForeground: foregroundColor, ring: ringColor }
+	});
 }
 
 function getContrastingForeground(color: string): string {
 	const brightness = getColorBrightness(color);
-	return brightness < 0.55 ? 'oklch(0.98 0 0)' : 'oklch(0.09 0 0)';
+	return brightness < 0.55 ? '#fafafa' : '#171717';
 }
 
 function getColorBrightness(color: string): number {

@@ -42,8 +42,12 @@ export function passwordRequirements(policy?: z.infer<typeof passwordPolicySchem
 		.map((rule) => rule.label);
 
 	if (rules.length === 0) return m.password_requirements_min_length({ length });
+	const formattedRules =
+		typeof Intl !== 'undefined' && typeof Intl.ListFormat === 'function'
+			? new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(rules)
+			: rules.join(', ');
 	return m.password_requirements_with_rules({
 		length,
-		rules: new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(rules)
+		rules: formattedRules
 	});
 }

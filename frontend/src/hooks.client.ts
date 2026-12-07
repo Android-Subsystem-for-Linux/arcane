@@ -8,7 +8,7 @@ import { recordError } from '#lib/utils/telemetry.js';
 
 export const init: ClientInit = async () => {
 	document.documentElement.lang = getLocale();
-	if (!('Temporal' in globalThis)) {
+	if (!('Temporal' in globalThis) && typeof BigInt === 'function') {
 		await import('temporal-polyfill/global');
 	}
 	authService.resumeTokenRefresh();

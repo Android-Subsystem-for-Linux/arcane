@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -5,6 +7,15 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import Icons from 'unplugin-icons/vite';
 import { defineConfig, searchForWorkspaceRoot, lazyPlugins } from 'vite-plus';
+
+import { applyApi26Compat } from './build-compat/vite-compat-plugin.mjs';
+
+const buildPath = process.env['BUILD_PATH'] ?? '../backend/frontend/dist';
+const staticAdapter = adapter({
+	pages: buildPath,
+	fallback: 'index.html',
+	precompress: true
+});
 
 const devBackendURL = process.env['DEV_BACKEND_URL'] || 'http://localhost:3552';
 const parsedDevBackendURL = new URL(devBackendURL);
@@ -41,11 +52,16 @@ export default defineConfig(({ command }) => ({
 		tailwindcss(),
 		sveltekit({
 			preprocess: vitePreprocess(),
-			adapter: adapter({
-				pages: process.env['BUILD_PATH'] ?? '../backend/frontend/dist',
-				fallback: 'index.html',
-				precompress: true
-			})
+			serviceWorker: {
+				register: false
+			},
+			adapter: {
+				name: staticAdapter.name,
+				async adapt(builder) {
+					await staticAdapter.adapt(builder);
+					await applyApi26Compat(path.resolve(buildPath));
+				}
+			}
 		}),
 		paraglideVitePlugin({
 			project: './project.inlang',

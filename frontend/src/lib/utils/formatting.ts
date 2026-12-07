@@ -205,9 +205,12 @@ type RelativeTimeValue = {
 	value: number;
 };
 
+type RelativeTimeFormatterLike = { format(value: number, unit: RelativeTimeUnit): string };
+type NumberFormatterLike = { format(value: number): string };
+
 const dateTimeFormatterCache = new Map<string, Intl.DateTimeFormat>();
-const relativeTimeFormatterCache = new Map<string, Intl.RelativeTimeFormat>();
-const elapsedTimeFormatterCache = new Map<string, Intl.NumberFormat>();
+const relativeTimeFormatterCache = new Map<string, RelativeTimeFormatterLike>();
+const elapsedTimeFormatterCache = new Map<string, NumberFormatterLike>();
 
 const dateFormatOptions: Record<DateDisplayStyle, Intl.DateTimeFormatOptions> = {
 	short: { day: 'numeric', month: 'numeric', year: 'numeric' },
@@ -347,13 +350,23 @@ function relativeTimeValue(target: Temporal.Instant, base: Temporal.Instant): Re
 	return { unit: 'year', value: round(365.2425 * 24 * 60 * 60) };
 }
 
-function relativeTimeFormatter(numeric: 'always' | 'auto'): Intl.RelativeTimeFormat {
+function relativeTimeFormatter(numeric: 'always' | 'auto'): RelativeTimeFormatterLike {
 	const locale = getLocale();
 	const key = `${locale}|${numeric}`;
 	const cached = relativeTimeFormatterCache.get(key);
 	if (cached) return cached;
 
-	const formatter = new Intl.RelativeTimeFormat(locale, { numeric });
+	const formatter: RelativeTimeFormatterLike =
+		typeof Intl !== 'undefined' && typeof Intl.RelativeTimeFormat === 'function'
+			? new Intl.RelativeTimeFormat(locale, { numeric })
+			: {
+					format(value: number, unit: RelativeTimeUnit): string {
+						if (value === 0) return 'now';
+						const abs = Math.abs(value);
+						const label = abs === 1 ? unit : `${unit}s`;
+						return value < 0 ? `${abs} ${label} ago` : `in ${abs} ${label}`;
+					}
+				};
 	relativeTimeFormatterCache.set(key, formatter);
 	return formatter;
 }
@@ -373,17 +386,26 @@ export function formatRelativeTime(value: InstantInput, options: RelativeTimeFor
 	return relativeTimeFormatter(numeric).format(relative.value, relative.unit);
 }
 
-function elapsedTimeFormatter(unit: RelativeTimeUnit): Intl.NumberFormat {
+function elapsedTimeFormatter(unit: RelativeTimeUnit): NumberFormatterLike {
 	const locale = getLocale();
 	const key = `${locale}|${unit}`;
 	const cached = elapsedTimeFormatterCache.get(key);
 	if (cached) return cached;
 
-	const formatter = new Intl.NumberFormat(locale, {
-		style: 'unit',
-		unit,
-		unitDisplay: 'long'
-	});
+	let formatter: NumberFormatterLike;
+	try {
+		formatter = new Intl.NumberFormat(locale, {
+			style: 'unit',
+			unit,
+			unitDisplay: 'long'
+		});
+	} catch {
+		formatter = {
+			format(value: number): string {
+				return `${value} ${value === 1 ? unit : `${unit}s`}`;
+			}
+		};
+	}
 	elapsedTimeFormatterCache.set(key, formatter);
 	return formatter;
 }

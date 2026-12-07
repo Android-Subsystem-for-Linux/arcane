@@ -19,6 +19,11 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { networkListForEnvironmentQuery } from '#lib/query/networks.js';
 	import { volumeListForEnvironmentQuery } from '#lib/query/volumes.js';
+	import {
+		ROSETTA_AUDIO_LABEL,
+		ROSETTA_DISPLAY_LABEL,
+		isLocalRosettaEnvironment
+	} from '#lib/rosetta/bridge.js';
 	import { imageService } from '#lib/services/image-service.js';
 	import type { ImageSearchResult } from '#lib/types/image.js';
 	import { preventDefault, createForm } from '#lib/utils/settings.svelte.js';
@@ -125,6 +130,19 @@
 			(item) => !rows.capDrop.includes(item.value)
 		)
 	);
+
+	const isLocalRosetta = $derived(isLocalRosettaEnvironment(envId));
+	const rosettaDisplayEnabled = $derived(
+		rows.labels.some((row) => row.key.trim() === ROSETTA_DISPLAY_LABEL && row.value.trim() === 'true')
+	);
+	const rosettaAudioEnabled = $derived(
+		rows.labels.some((row) => row.key.trim() === ROSETTA_AUDIO_LABEL && row.value.trim() === 'true')
+	);
+
+	function setRosettaLabel(key: string, enabled: boolean) {
+		const rest = rows.labels.filter((row) => row.key.trim() !== key);
+		rows.labels = enabled ? [...rest, { key, value: 'true' }] : rest;
+	}
 </script>
 
 {#snippet capabilitySelector(label: string, field: 'capAdd' | 'capDrop', available: { label: string; value: string }[])}
@@ -250,6 +268,37 @@
 							bind:input={inputs.user}
 						/>
 					</div>
+					{#if isLocalRosetta}
+						<div class="space-y-4 border-t border-border/50 pt-6">
+							{@render groupTitle('Rosetta Runtime', 'Enable local Android hardware display and audio devices for this container.')}
+							<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+								<div class="flex items-start space-x-2.5">
+									<Checkbox
+										id="rosetta-display"
+										checked={rosettaDisplayEnabled}
+										onCheckedChange={(checked) => setRosettaLabel(ROSETTA_DISPLAY_LABEL, checked === true)}
+										disabled={submitting}
+									/>
+									<div class="space-y-0.5">
+										<Label for="rosetta-display" weight="normal">Graphical Display (Wayland)</Label>
+										<p class="text-xs text-muted-foreground">Hardware-accelerated desktop &amp; 3D rendering</p>
+									</div>
+								</div>
+								<div class="flex items-start space-x-2.5">
+									<Checkbox
+										id="rosetta-audio"
+										checked={rosettaAudioEnabled}
+										onCheckedChange={(checked) => setRosettaLabel(ROSETTA_AUDIO_LABEL, checked === true)}
+										disabled={submitting}
+									/>
+									<div class="space-y-0.5">
+										<Label for="rosetta-audio" weight="normal">Audio Output (PulseAudio)</Label>
+										<p class="text-xs text-muted-foreground">Native Android Oboe audio playback</p>
+									</div>
+								</div>
+							</div>
+						</div>
+					{/if}
 				</div>
 			</Tabs.Content>
 

@@ -1,0 +1,32 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "recovery",
+    srcs = ["recovery.go"],
+    importpath = "getarcane.dev/arcane/v3/cli/recovery",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/cli/upgrade",
+        "//backend/internal/activity",
+        "//backend/internal/backup",
+        "//backend/internal/config",
+        "//backend/internal/config/schema",
+        "//backend/internal/database",
+        "//backend/internal/settings",
+        "//backend/internal/system",
+        "//backend/pkg/francis",
+        "//backend/pkg/rustic",
+        "//types",
+        "@app_getarcane_kit//sys/crypto",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_docker//:docker",
+        "@app_getarcane_kit_docker//compat",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_libtnb_sqlite//:sqlite",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_client//:client",
+        "@com_github_spf13_cobra//:cobra",
+        "@io_gorm_gorm//:gorm",
+        "@io_gorm_gorm//clause",
+    ],
+)

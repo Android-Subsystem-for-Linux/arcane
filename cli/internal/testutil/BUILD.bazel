@@ -1,0 +1,12 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "testutil",
+    srcs = ["cli.go"],
+    importpath = "getarcane.dev/cli/v3/internal/testutil",
+    visibility = ["//cli:__subpackages__"],
+    deps = [
+        "//cli/pkg",
+        "@com_github_stretchr_testify//require",
+    ],
+)

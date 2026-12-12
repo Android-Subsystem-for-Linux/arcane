@@ -1,0 +1,25 @@
+# gazelle:proto disable_global
+# gazelle:exclude frontend
+# gazelle:exclude tests
+
+exports_files(["go.work", "go.work.sum"])
+
+filegroup(
+    name = "frontend_srcs",
+    srcs = glob(
+        ["frontend/**"],
+        exclude = [
+            "**/node_modules/**",
+            "frontend/.svelte-kit/**",
+            "frontend/build/**",
+            "frontend/src/lib/paraglide/**",
+            "frontend/project.inlang/cache/**",
+        ],
+    ) + [
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "vite.config.ts",
+    ],
+    visibility = ["//backend/frontend:__pkg__"],
+)

@@ -1,0 +1,29 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "docker",
+    srcs = ["service.go"],
+    importpath = "getarcane.dev/arcane/v3/internal/docker",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/settings",
+        "//backend/pkg/dhi",
+        "//backend/pkg/startup",
+        "//backend/pkg/timeouts",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//concurrency",
+        "@app_getarcane_kit_docker//:docker",
+        "@app_getarcane_kit_docker//compat",
+        "@app_getarcane_kit_docker//streams/bus",
+        "@com_github_cenkalti_backoff_v5//:backoff",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/image",
+        "@com_github_moby_moby_api//types/network",
+        "@com_github_moby_moby_client//:client",
+        "@org_golang_x_sync//errgroup",
+        "@org_golang_x_sync//singleflight",
+    ],
+)

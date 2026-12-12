@@ -1,0 +1,31 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "apns",
+    srcs = [
+        "handler.go",
+        "model.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/apns",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/config",
+        "//backend/internal/database",
+        "//backend/internal/event",
+        "//backend/internal/role",
+        "//backend/internal/settings",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/notifications",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//normalization",
+        "@app_getarcane_kit//sys/crypto",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@io_gorm_gorm//:gorm",
+        "@org_uber_go_fx//:fx",
+    ],
+)

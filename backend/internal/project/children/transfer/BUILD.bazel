@@ -1,0 +1,36 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "transfer",
+    srcs = [
+        "client.go",
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/project/children/transfer",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/backup",
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/environment",
+        "//backend/internal/middleware",
+        "//backend/internal/scheduler/flow",
+        "//backend/internal/scheduler/jobcontext",
+        "//backend/internal/volume",
+        "//backend/pkg/activity",
+        "//backend/pkg/agent",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/projects",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//concurrency",
+        "@app_getarcane_kit_docker//:docker",
+        "@com_github_compose_spec_compose_go_v2//types",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_docker_go_units//:go-units",
+        "@com_github_italypaleale_francis//builtin/workflow",
+    ],
+)

@@ -1,0 +1,23 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "execution",
+    srcs = ["service.go"],
+    importpath = "getarcane.dev/arcane/v3/internal/updater/children/execution",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/config",
+        "//backend/internal/middleware",
+        "//backend/internal/role",
+        "//backend/internal/scheduler/flow",
+        "//backend/internal/scheduler/jobcontext",
+        "//backend/pkg/activity",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//concurrency",
+        "@com_github_italypaleale_francis//actor",
+        "@com_github_italypaleale_francis//builtin/workflow",
+    ],
+)

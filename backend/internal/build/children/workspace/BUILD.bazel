@@ -1,0 +1,26 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "workspace",
+    srcs = [
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/build/children/workspace",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/middleware",
+        "//backend/internal/settings",
+        "//backend/internal/upload",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/workspace",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_acfs//types",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+    ],
+)

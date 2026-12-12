@@ -1,0 +1,17 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "version",
+    srcs = ["cmd.go"],
+    importpath = "getarcane.dev/cli/v3/pkg/version",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//cli/internal/cmdutil",
+        "//cli/internal/config",
+        "//cli/internal/output",
+        "//cli/internal/types",
+        "//types",
+        "@com_github_spf13_cobra//:cobra",
+        "@land_charm_log_v2//:log",
+    ],
+)

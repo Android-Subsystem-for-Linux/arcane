@@ -1,0 +1,24 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "auth",
+    srcs = [
+        "apikeys.go",
+        "cmd.go",
+        "federated.go",
+    ],
+    importpath = "getarcane.dev/cli/v3/pkg/auth",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//cli/internal/ci",
+        "//cli/internal/client",
+        "//cli/internal/cmdutil",
+        "//cli/internal/config",
+        "//cli/internal/output",
+        "//cli/internal/types",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)

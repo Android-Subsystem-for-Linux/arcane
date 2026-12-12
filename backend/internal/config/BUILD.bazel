@@ -1,0 +1,19 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "config",
+    srcs = [
+        "buildables_config_disabled.go",
+        "config.go",
+        "version.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/config",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/pkg/agent",
+        "//backend/pkg/httpx",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//fs",
+    ],
+)

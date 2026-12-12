@@ -1,0 +1,31 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "snapshots",
+    srcs = ["service.go"],
+    importpath = "getarcane.dev/arcane/v3/internal/system/children/backup/children/snapshots",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/backup",
+        "//backend/internal/common",
+        "//backend/internal/config",
+        "//backend/internal/config/schema",
+        "//backend/internal/settings",
+        "//backend/pkg/activity",
+        "//backend/pkg/backupbrowser",
+        "//backend/pkg/francis",
+        "//backend/pkg/gitutil",
+        "//backend/pkg/pagination",
+        "//backend/pkg/rustic",
+        "//backend/pkg/volumes",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_acfs//types",
+        "@app_getarcane_kit_docker//:docker",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/mount",
+        "@com_github_moby_moby_client//:client",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

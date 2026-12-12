@@ -1,0 +1,29 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "lifecycle",
+    srcs = [
+        "helpers_nonunix.go",
+        "helpers_unix.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/project/children/lifecycle",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/docker",
+        "//backend/internal/image",
+        "//backend/pkg/projects",
+        "//backend/pkg/selfcontainer",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//capture",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_acfs//types",
+        "@app_getarcane_kit_docker//:docker",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_moby_moby_api//pkg/stdcopy",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/mount",
+        "@com_github_moby_moby_client//:client",
+    ],
+)

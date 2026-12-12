@@ -1,0 +1,18 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "config",
+    srcs = ["config.go"],
+    importpath = "getarcane.dev/cli/v3/internal/config",
+    visibility = ["//cli:__subpackages__"],
+    deps = [
+        "//cli/internal/output",
+        "//cli/internal/types",
+        "@app_getarcane_kit//cache",
+        "@app_getarcane_kit//fs/atomic",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_acfs//types",
+        "@com_github_gofrs_flock//:flock",
+        "@in_yaml_go_yaml_v4//:yaml",
+    ],
+)

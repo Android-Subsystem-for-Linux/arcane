@@ -1,0 +1,33 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "httpx",
+    srcs = [
+        "aggregate.go",
+        "base_url.go",
+        "client.go",
+        "conn_context.go",
+        "request.go",
+        "safe_remote.go",
+        "socket_linux.go",
+        "socket_other.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/httpx",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/internal/common",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//concurrency",
+        "@io_opentelemetry_go_contrib_instrumentation_net_http_otelhttp//:otelhttp",
+        "@org_golang_x_sync//errgroup",
+    ] + select({
+        "@io_bazel_rules_go//go/platform:android": [
+            "@org_golang_x_sys//unix",
+        ],
+        "@io_bazel_rules_go//go/platform:linux": [
+            "@org_golang_x_sys//unix",
+        ],
+        "//conditions:default": [],
+    }),
+)

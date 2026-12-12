@@ -1,0 +1,26 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "browser",
+    srcs = [
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/volume/children/backup/children/browser",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/backup",
+        "//backend/internal/common",
+        "//backend/internal/docker",
+        "//backend/internal/middleware",
+        "//backend/pkg/authz",
+        "//backend/pkg/backupbrowser",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/pagination",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_moby_moby_client//:client",
+    ],
+)

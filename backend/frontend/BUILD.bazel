@@ -1,0 +1,24 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+load("//bazel:frontend.bzl", "frontend_dist")
+
+frontend_dist(
+    name = "dist",
+    srcs = ["//:frontend_srcs"],
+)
+
+go_library(
+    name = "frontend",
+    srcs = [
+        "frontend.go",
+        "shared.go",
+    ],
+    embedsrcs = [":dist"],  # keep
+    importpath = "getarcane.dev/arcane/v3/frontend",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@com_github_labstack_echo_v5//:echo",
+        "@com_github_labstack_echo_v5//middleware",
+    ],
+)

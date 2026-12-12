@@ -1,0 +1,25 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "flow",
+    srcs = [
+        "flow.go",
+        "job.go",
+        "monitor.go",
+        "task.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/scheduler/flow",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/scheduler/jobcontext",
+        "//backend/internal/scheduler/runs",
+        "//backend/pkg/activity",
+        "//backend/pkg/francis",
+        "//backend/pkg/jsonx",
+        "//types",
+        "@app_getarcane_kit//concurrency",
+        "@com_github_italypaleale_francis//actor",
+        "@com_github_italypaleale_francis//builtin/workflow",
+    ],
+)

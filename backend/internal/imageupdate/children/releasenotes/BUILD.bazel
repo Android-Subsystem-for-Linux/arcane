@@ -1,0 +1,31 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "releasenotes",
+    srcs = [
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/imageupdate/children/releasenotes",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/docker",
+        "//backend/internal/middleware",
+        "//backend/internal/registry",
+        "//backend/internal/settings",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/httpx",
+        "//backend/pkg/timeouts",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//cache",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_distribution_reference//:reference",
+        "@com_github_google_go_containerregistry//pkg/v1:pkg",
+        "@com_github_moby_moby_client//:client",
+        "@com_github_opencontainers_go_digest//:go-digest",
+    ],
+)

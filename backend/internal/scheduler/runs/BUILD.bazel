@@ -1,0 +1,26 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "runs",
+    srcs = [
+        "activity.go",
+        "actors.go",
+        "admission.go",
+        "coordinator.go",
+        "coordinator_store.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/scheduler/runs",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/kv",
+        "//backend/internal/scheduler/jobcontext",
+        "//backend/pkg/activity",
+        "//backend/pkg/francis",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//concurrency",
+        "@com_github_italypaleale_francis//actor",
+        "@com_github_italypaleale_francis//host/local",
+    ],
+)

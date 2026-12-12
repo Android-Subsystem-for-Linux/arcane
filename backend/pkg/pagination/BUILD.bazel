@@ -1,0 +1,25 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "pagination",
+    srcs = [
+        "db_utils.go",
+        "environment.go",
+        "filters.go",
+        "pagination.go",
+        "params.go",
+        "reflect.go",
+        "search.go",
+        "sort.go",
+        "types.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/pagination",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//mapping",
+        "@io_gorm_gorm//:gorm",
+        "@io_gorm_gorm//clause",
+    ],
+)

@@ -1,0 +1,72 @@
+"""Build SvelteKit directly into the frontend Go package's embed tree."""
+
+_PNPM = Label("//bazel:pnpm_toolchain_type")
+
+def _pnpm_toolchain_impl(ctx):
+    return [platform_common.ToolchainInfo(binary = ctx.file.binary, store = ctx.file.store)]
+
+pnpm_toolchain = rule(
+    implementation = _pnpm_toolchain_impl,
+    attrs = {
+        "binary": attr.label(mandatory = True, allow_single_file = True),
+        "store": attr.label(mandatory = True, allow_single_file = True),
+    },
+)
+
+def _strip_repo_prefix(f):
+    path = f.short_path
+    if path.startswith("../"):
+        rest = path[3:]
+        slash = rest.find("/")
+        return rest[slash + 1:] if slash >= 0 else rest
+    return path
+
+def _frontend_impl(ctx):
+    out_dir = ctx.actions.declare_directory(ctx.label.name)
+    manifest = ctx.actions.declare_file(ctx.label.name + ".manifest.tsv")
+
+    srcs = ctx.files.srcs
+    lines = ["{}\t{}".format(f.path, _strip_repo_prefix(f)) for f in srcs]
+    ctx.actions.write(output = manifest, content = "\n".join(lines) + "\n")
+
+    py_exe = ctx.toolchains["@rules_python//python:toolchain_type"].py3_runtime.interpreter_path
+    node_info = ctx.toolchains["@rules_nodejs//nodejs:toolchain_type"].nodeinfo
+    pnpm = ctx.toolchains[_PNPM]
+    pnpm_bin = pnpm.binary
+    store_tar = pnpm.store
+
+    args = ctx.actions.args()
+    args.add(ctx.file._script)
+    args.add(pnpm_bin)
+    args.add(node_info.target_tool_path)
+    args.add(store_tar)
+    args.add(manifest)
+    args.add_all([out_dir], expand_directories = False)
+
+    ctx.actions.run(
+        executable = py_exe,
+        arguments = [args],
+        inputs = depset(
+            direct = srcs + [ctx.file._script, pnpm_bin, store_tar, manifest] + list(node_info.tool_files),
+        ),
+        outputs = [out_dir],
+        mnemonic = "ArcaneFrontend",
+        progress_message = "Building Arcane SvelteKit frontend offline",
+    )
+    return [DefaultInfo(files = depset([out_dir]))]
+
+frontend_dist = rule(
+    implementation = _frontend_impl,
+    attrs = {
+        "srcs": attr.label_list(mandatory = True, allow_files = True),
+        "_script": attr.label(
+            default = Label("//bazel:build_frontend.py"),
+            allow_single_file = True,
+        ),
+    },
+    toolchains = [
+        "@rules_python//python:toolchain_type",
+        "@rules_nodejs//nodejs:toolchain_type",
+        _PNPM,
+    ],
+)

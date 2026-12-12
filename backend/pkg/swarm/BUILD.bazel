@@ -1,0 +1,32 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "swarm",
+    srcs = [
+        "cleanup.go",
+        "convert_mounts.go",
+        "convert_service.go",
+        "deploy.go",
+        "namespace.go",
+        "render.go",
+        "resources.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/swarm",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/pkg/projects",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//concurrency",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@com_github_compose_spec_compose_go_v2//types",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_docker_cli//opts",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/mount",
+        "@com_github_moby_moby_api//types/network",
+        "@com_github_moby_moby_api//types/swarm",
+        "@com_github_moby_moby_client//:client",
+        "@com_github_samber_mo//:mo",
+    ],
+)

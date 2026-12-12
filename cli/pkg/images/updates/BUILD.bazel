@@ -1,0 +1,16 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "updates",
+    srcs = ["cmd.go"],
+    importpath = "getarcane.dev/cli/v3/pkg/images/updates",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//cli/internal/cmdutil",
+        "//cli/internal/output",
+        "//cli/internal/runtime",
+        "//cli/internal/types",
+        "//types",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)

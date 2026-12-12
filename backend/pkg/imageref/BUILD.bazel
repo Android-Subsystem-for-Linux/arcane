@@ -1,0 +1,28 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "imageref",
+    srcs = [
+        "configured.go",
+        "local.go",
+        "pull.go",
+        "repodigest.go",
+        "update_lookup.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/imageref",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/pkg/containerlabel",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//registry",
+        "@app_getarcane_kit_docker//compat",
+        "@app_getarcane_kit_updater//:updater",
+        "@app_getarcane_kit_updater//digest",
+        "@app_getarcane_kit_updater//pkg/utils/tagpolicy",
+        "@app_getarcane_kit_updater//refs",
+        "@com_github_distribution_reference//:reference",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/image",
+        "@com_github_moby_moby_client//:client",
+    ],
+)

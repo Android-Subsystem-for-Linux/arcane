@@ -1,0 +1,33 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "cmdutil",
+    srcs = [
+        "context.go",
+        "flags.go",
+        "pagination.go",
+        "resolve.go",
+        "response.go",
+        "run.go",
+        "scope.go",
+        "table.go",
+        "upload.go",
+    ],
+    importpath = "getarcane.dev/cli/v3/internal/cmdutil",
+    visibility = ["//cli:__subpackages__"],
+    deps = [
+        "//cli/internal/client",
+        "//cli/internal/config",
+        "//cli/internal/output",
+        "//cli/internal/prompt",
+        "//cli/internal/runtime",
+        "//cli/internal/types",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_acfs//types",
+        "@com_github_spf13_cobra//:cobra",
+        "@com_github_spf13_pflag//:pflag",
+        "@land_charm_log_v2//:log",
+    ],
+)

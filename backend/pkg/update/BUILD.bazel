@@ -1,0 +1,12 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "update",
+    srcs = ["update.go"],
+    importpath = "getarcane.dev/arcane/v3/pkg/update",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@app_getarcane_kit//sys/crypto",
+        "@com_github_samber_mo//:mo",
+    ],
+)

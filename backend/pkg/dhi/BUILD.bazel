@@ -1,0 +1,12 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "dhi",
+    srcs = ["info.go"],
+    importpath = "getarcane.dev/arcane/v3/pkg/dhi",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+    ],
+)

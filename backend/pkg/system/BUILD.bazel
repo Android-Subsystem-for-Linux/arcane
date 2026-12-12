@@ -1,0 +1,15 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "system",
+    srcs = ["gpu.go"],
+    importpath = "getarcane.dev/arcane/v3/pkg/system",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//cache",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@org_golang_x_sync//singleflight",
+    ],
+)

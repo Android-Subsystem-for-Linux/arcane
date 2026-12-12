@@ -1,0 +1,16 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "client",
+    srcs = ["client.go"],
+    importpath = "getarcane.dev/cli/v3/internal/client",
+    visibility = ["//cli:__subpackages__"],
+    deps = [
+        "//cli/internal/config",
+        "//cli/internal/output",
+        "//cli/internal/runstate",
+        "//cli/internal/types",
+        "//types",
+        "@land_charm_log_v2//:log",
+    ],
+)

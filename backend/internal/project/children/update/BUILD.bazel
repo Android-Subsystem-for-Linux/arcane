@@ -1,0 +1,29 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "update",
+    srcs = ["service.go"],
+    importpath = "getarcane.dev/arcane/v3/internal/project/children/update",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/docker",
+        "//backend/internal/kv",
+        "//backend/internal/registry",
+        "//backend/pkg/imageref",
+        "//backend/pkg/projects",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_acfs//types",
+        "@app_getarcane_kit_updater//:updater",
+        "@app_getarcane_kit_updater//pkg/utils/tagpolicy",
+        "@app_getarcane_kit_updater//refs",
+        "@app_getarcane_kit_updater//types",
+        "@com_github_compose_spec_compose_go_v2//template",
+        "@com_github_compose_spec_compose_go_v2//types",
+        "@com_github_moby_moby_client//:client",
+        "@com_github_samber_mo//:mo",
+        "@in_yaml_go_yaml_v4//:yaml",
+    ],
+)

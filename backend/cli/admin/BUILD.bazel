@@ -1,0 +1,25 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "admin",
+    srcs = [
+        "reset_mfa.go",
+        "reset_password.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/cli/admin",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/config",
+        "//backend/internal/config/schema",
+        "//backend/internal/database",
+        "//backend/internal/passkey",
+        "//backend/internal/role",
+        "//backend/internal/session",
+        "//backend/internal/settings",
+        "//backend/internal/user",
+        "//backend/pkg/validation",
+        "@com_github_spf13_cobra//:cobra",
+        "@org_golang_x_term//:term",
+    ],
+)

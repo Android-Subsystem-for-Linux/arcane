@@ -1,0 +1,16 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "common",
+    srcs = [
+        "api_error.go",
+        "errors.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/common",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//types",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_moby_moby_client//:client",
+    ],
+)

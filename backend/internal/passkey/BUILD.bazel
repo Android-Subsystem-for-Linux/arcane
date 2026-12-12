@@ -1,0 +1,32 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "passkey",
+    srcs = [
+        "handler.go",
+        "model.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/passkey",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/auth",
+        "//backend/internal/config",
+        "//backend/internal/database",
+        "//backend/internal/middleware",
+        "//backend/internal/session",
+        "//backend/internal/user",
+        "//backend/pkg/cookie",
+        "//backend/pkg/handlerutil",
+        "//backend/resources",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_go_webauthn_webauthn//protocol",
+        "@com_github_go_webauthn_webauthn//webauthn",
+        "@com_github_samber_mo//:mo",
+        "@io_gorm_gorm//:gorm",
+        "@io_gorm_gorm//clause",
+    ],
+)

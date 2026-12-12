@@ -1,0 +1,34 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "handlers",
+    srcs = [
+        "diagnostics.go",
+        "stream.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/api/handlers",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/internal/activity",
+        "//backend/internal/diagnostics",
+        "//backend/internal/environment",
+        "//backend/internal/event",
+        "//backend/internal/middleware",
+        "//backend/internal/system",
+        "//backend/internal/version",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/httpx",
+        "//backend/pkg/logging",
+        "//types",
+        "@app_getarcane_kit_docker//streams/agg",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_danielgtaylor_huma_v2//sse",
+        "@com_github_labstack_echo_v5//:echo",
+        "@io_opentelemetry_go_otel//:otel",
+        "@io_opentelemetry_go_otel//attribute",
+        "@io_opentelemetry_go_otel//propagation",
+        "@io_opentelemetry_go_otel_metric//:metric",
+        "@io_opentelemetry_go_otel_trace//:trace",
+    ],
+)

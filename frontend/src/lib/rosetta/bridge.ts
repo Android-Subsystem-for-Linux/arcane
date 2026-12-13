@@ -39,7 +39,7 @@ export interface RosettaRegistryProbeResult {
 export interface RosettaDisplayState {
 	containerId: string;
 	ready: boolean;
-	activeWindows: number;
+	kmsActive: boolean;
 	surfaceAttached: boolean;
 	width: number;
 	height: number;
@@ -47,7 +47,6 @@ export interface RosettaDisplayState {
 	gpuVendor: string;
 	gpuRenderer: string;
 	gpuVersion: string;
-	pointerLocked: boolean;
 	imeActive: boolean;
 }
 

@@ -672,12 +672,10 @@
 					</div>
 					<div>
 						<div class="flex items-center gap-2 text-sm font-semibold">
-							<span>Wayland Display</span>
+							<span>Display</span>
 							<Badge variant={rosettaDisplayState?.ready ? 'green' : 'secondary'} size="xs">
 								{#if rosettaDisplayState?.ready}
-									{rosettaDisplayState.activeWindows > 0
-										? `Active · ${rosettaDisplayState.activeWindows}`
-										: 'Ready · Idle'}
+									{rosettaDisplayState.kmsActive ? 'Active' : 'Ready · Idle'}
 								{:else}
 									Starting
 								{/if}

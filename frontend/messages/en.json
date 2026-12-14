@@ -4991,5 +4991,19 @@
   "rosetta_probe_total": "Total {ms} ms",
   "rosetta_probe_skipped": "skip",
   "rosetta_services_running": "{running}/{total} services running",
-  "rosetta_compose_file": "Compose file"
+  "rosetta_compose_file": "Compose file",
+  "rosetta_display": "Display",
+  "rosetta_display_active": "Active",
+  "rosetta_display_ready_idle": "Ready · Idle",
+  "rosetta_display_starting": "Starting",
+  "rosetta_display_open": "Open Display",
+  "rosetta_display_open_failed": "Unable to open display",
+  "rosetta_display_worker_ready": "Hardware-accelerated display worker ready",
+  "rosetta_runtime_title": "Rosetta Runtime",
+  "rosetta_runtime_description": "Enable local Android hardware display and audio devices for this container.",
+  "rosetta_runtime_display_label": "Graphical Display (Wayland)",
+  "rosetta_runtime_display_description": "Hardware-accelerated desktop & 3D rendering",
+  "rosetta_runtime_audio_label": "Audio Output (PulseAudio)",
+  "rosetta_runtime_audio_description": "Native Android Oboe audio playback",
+  "background_image_desktop_only_hint": "Background images apply in desktop/widescreen layout."
 }

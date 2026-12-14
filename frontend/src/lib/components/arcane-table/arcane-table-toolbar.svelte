@@ -236,7 +236,12 @@
 {/snippet}
 
 <div class={cn('flex flex-wrap items-center gap-2 px-4 py-3 md:flex-nowrap', className)}>
-	<div class="order-1 flex min-w-0 flex-1 items-center gap-2 md:flex-wrap">
+	<div
+		class={cn(
+			'order-1 flex flex-1 items-center gap-2 md:min-w-0 md:flex-wrap',
+			isFiltered ? 'min-w-56' : 'min-w-36'
+		)}
+	>
 		<InputGroup.Root class="min-w-0 flex-1 md:w-64 md:flex-none">
 			<InputGroup.Addon>
 				<SearchIcon aria-hidden="true" />
@@ -257,7 +262,7 @@
 				{@render filterList()}
 			</div>
 
-			<div class="md:hidden">
+			<div class="shrink-0 md:hidden">
 				<Popover.Root>
 					<Popover.Trigger>
 						{#snippet child({ props })}

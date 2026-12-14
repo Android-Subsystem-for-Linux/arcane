@@ -85,7 +85,7 @@
 </script>
 
 <Drawer.Root {open} onOpenChange={(nextOpen) => (open = nextOpen)} direction="bottom" modal={true}>
-	<Drawer.Content data-testid="mobile-nav-sheet" class="flex max-h-(--max-height-screen-85) flex-col">
+	<Drawer.Content data-testid="mobile-nav-sheet" class="flex max-h-[calc(85dvh-var(--rosetta-inset-top,0px))] flex-col">
 		<div class="space-y-2 px-4 pt-3">
 			<EngineCard onNavigate={close} />
 			<ActivityCenterTrigger mobile onOpen={close} />

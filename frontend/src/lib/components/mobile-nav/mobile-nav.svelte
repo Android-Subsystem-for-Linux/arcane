@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy } from 'svelte';
 
@@ -77,6 +78,11 @@
 			}
 		}
 	);
+
+	afterNavigate(() => {
+		navigation.visible = true;
+		gestures.reset();
+	});
 
 	onDestroy(() => {
 		navigation.visible = true;

@@ -7,6 +7,7 @@
 		ref = $bindable(null),
 		class: className,
 		sideOffset = 4,
+		collisionPadding = 12,
 		size = 'default',
 		variant = 'default',
 		align = 'center',
@@ -40,9 +41,10 @@
 		data-slot="popover-content"
 		data-flush={flush ? 'true' : undefined}
 		{sideOffset}
+		{collisionPadding}
 		{align}
 		class={cn(
-			'z-(--arcane-z-surface) w-72 origin-(--bits-popover-content-transform-origin) overflow-hidden rounded-xl border border-border/85 bg-popover/96 p-4 wrap-break-word text-popover-foreground shadow-surface outline-hidden backdrop-blur-xl data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+			'z-(--arcane-z-surface) w-72 max-w-[calc(100vw-1.5rem)] origin-(--bits-popover-content-transform-origin) overflow-hidden rounded-xl border border-border/85 bg-popover/96 p-4 wrap-break-word text-popover-foreground shadow-surface outline-hidden backdrop-blur-xl data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
 			size === 'sm' && 'p-2',
 			variant === 'tooltip' &&
 				'w-fit max-w-(--max-width-tooltip) rounded-lg border-border/80 bg-popover/96 px-3 py-1.5 text-xs text-balance shadow-surface backdrop-blur-md',

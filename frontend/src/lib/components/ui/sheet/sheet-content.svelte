@@ -6,12 +6,12 @@
 		base: 'text-popover-foreground bg-popover/96 backdrop-blur-xl border border-border/85 shadow-surface data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fill-mode-forwards fixed z-(--arcane-z-surface) flex flex-col gap-4 ease-in-out data-[state=closed]:animation-duration-300 data-[state=open]:animation-duration-500',
 		variants: {
 			side: {
-				top: 'data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 h-auto rounded-b-3xl',
+				top: 'data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 h-auto rounded-b-3xl pt-(--rosetta-inset-top) pr-(--rosetta-inset-right) pl-(--rosetta-inset-left)',
 				bottom:
-					'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 h-auto rounded-t-3xl',
-				left: 'data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-3/4 rounded-r-2xl sm:max-w-sm',
+					'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 h-auto rounded-t-3xl pr-(--rosetta-inset-right) pb-(--rosetta-sheet-bottom) pl-(--rosetta-inset-left)',
+				left: 'data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-3/4 rounded-r-2xl pt-(--rosetta-inset-top) pb-(--rosetta-inset-bottom) pl-(--rosetta-inset-left) sm:max-w-sm',
 				right:
-					'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 rounded-l-2xl sm:max-w-sm'
+					'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 rounded-l-2xl pt-(--rosetta-inset-top) pr-(--rosetta-inset-right) pb-(--rosetta-inset-bottom) sm:max-w-sm'
 			}
 		},
 		defaultVariants: {
@@ -50,7 +50,7 @@
 	<SheetPrimitive.Content bind:ref data-slot="sheet-content" class={cn(sheetVariants({ side }), className)} {...restProps}>
 		{@render children?.()}
 		<SheetPrimitive.Close
-			class="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none"
+			class="absolute top-[calc(var(--rosetta-inset-top,0px)+1rem)] right-[calc(var(--rosetta-inset-right,0px)+1rem)] rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none"
 		>
 			<CloseIcon class="size-4" />
 			<span class="sr-only">{m.common_close()}</span>

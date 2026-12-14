@@ -146,10 +146,8 @@
 		</Sidebar.Provider>
 	</div>
 {:else}
-	<div
-		class="flex h-dvh w-full flex-col overflow-hidden pt-(--rosetta-inset-top) pr-(--rosetta-inset-right) pl-(--rosetta-inset-left)"
-	>
-		<Sidebar.Provider class="isolate min-h-0 h-full flex-1">
+	<div class="flex h-dvh w-full flex-col overflow-hidden pt-(--rosetta-inset-top)">
+		<Sidebar.Provider class="isolate min-h-0 h-full flex-1 pr-(--rosetta-inset-right) pl-(--rosetta-inset-left)">
 			<BackdropImage />
 			<AppSidebar {versionInformation} {user} {swarmEnabled} {podmanStatuses} {permissionsManifest} />
 

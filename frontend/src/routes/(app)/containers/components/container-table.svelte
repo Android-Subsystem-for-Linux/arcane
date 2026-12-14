@@ -882,7 +882,7 @@
 				onclick={() => void openRosettaDisplay({ containerId: item.id, containerName: getContainerDisplayName(item) })}
 				disabled={!resourcesCurrent || isBulkActionRunning}
 				icon={MonitorIcon}
-				title="Display"
+				title={m.rosetta_display()}
 			/>
 		</span>
 	{/if}
@@ -906,8 +906,8 @@
 					size="icon"
 					class="size-7 text-muted-foreground! hover:bg-destructive/10 hover:text-destructive!"
 					onclick={() => performContainerAction('stop', item.id, item.environmentId)}
-					disabled={!resourcesCurrent || isBulkActionRunning}
-					title={m.common_stop()}
+					disabled={!resourcesCurrent || isBulkActionRunning || item.redeployDisabled}
+					title={item.redeployDisabled ? m.common_redeploy_disabled_arcane_self() : m.common_stop()}
 					icon={StopIcon}
 				/>
 			{/if}
@@ -1103,7 +1103,7 @@
 					disabled={isBulkActionRunning || !!status}
 				>
 					<MonitorIcon class="size-4" />
-					Display
+					{m.rosetta_display()}
 				</DropdownMenu.Item>
 			{/if}
 			<DropdownMenu.Item
@@ -1175,7 +1175,7 @@
 							label={m.common_stop()}
 							onclick={() => performContainerAction('stop', item.id, envId)}
 							loading={status === 'stopping'}
-							disabled={isBulkActionRunning || !!status}
+							disabled={isBulkActionRunning || !!status || item.redeployDisabled}
 						/>
 					</IfPermitted>
 				{/if}
@@ -1186,14 +1186,14 @@
 						label={m.common_restart()}
 						onclick={() => performContainerAction('restart', item.id, envId)}
 						loading={status === 'restarting'}
-						disabled={isBulkActionRunning || !!status}
+						disabled={isBulkActionRunning || !!status || item.redeployDisabled}
 					/>
 				</IfPermitted>
 
 				<IfPermitted perm="containers:pause" {envId}>
 					<ActionMenuItem
 						onclick={() => performContainerAction('pause', item.id, envId)}
-						disabled={isBulkActionRunning || !!status}
+						disabled={isBulkActionRunning || !!status || item.redeployDisabled}
 						icon={PauseIcon}
 						label={m.common_pause()}
 						loading={status === 'pausing'}
@@ -1202,7 +1202,11 @@
 			{/if}
 
 			{#if (item.state === 'running' || item.state === 'paused') && hasPermission('containers:kill', envId)}
-				<DropdownMenu.Item onclick={() => openKillDialog(item)} disabled={isBulkActionRunning || !!status}>
+				<DropdownMenu.Item
+					onclick={() => openKillDialog(item)}
+					disabled={isBulkActionRunning || !!status || item.redeployDisabled}
+					title={item.redeployDisabled ? m.common_redeploy_disabled_arcane_self() : undefined}
+				>
 					<ZapIcon class="size-4" />
 					{m.common_kill()}
 				</DropdownMenu.Item>
@@ -1233,7 +1237,7 @@
 					label={m.common_remove()}
 					onclick={() => handleRemoveContainer(item.id, getContainerDisplayName(item), envId)}
 					loading={status === 'removing'}
-					disabled={isBulkActionRunning || !!status}
+					disabled={isBulkActionRunning || !!status || item.redeployDisabled}
 					destructive
 				/>
 			</IfPermitted>

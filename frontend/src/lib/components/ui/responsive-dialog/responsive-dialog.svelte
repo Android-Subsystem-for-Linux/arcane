@@ -139,7 +139,7 @@
 				{@render trigger()}
 			</Drawer.Trigger>
 		{/if}
-		<Drawer.Content class="flex max-h-screen-85 flex-col overflow-hidden">
+		<Drawer.Content class="flex max-h-[calc(85dvh-var(--rosetta-inset-top,0px))] flex-col overflow-hidden">
 			{#if title || description}
 				<Drawer.Header class="shrink-0 text-left">
 					{#if title}

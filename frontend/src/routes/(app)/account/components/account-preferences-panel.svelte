@@ -112,7 +112,7 @@
 
 <div class="space-y-8">
 	<SettingsSection title={m.theme()}>
-		<SettingsRow label={m.account_theme()} description={m.appearance_theme_current_user_description()} layout="switch">
+		<SettingsRow label={m.account_theme()} description={m.appearance_theme_current_user_description()}>
 			{#snippet children({ describedBy })}
 				<ThemeModeSelector aria-describedby={describedBy} />
 			{/snippet}
@@ -161,9 +161,9 @@
 				{/if}
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.icon_catalog()} description={m.icon_catalog_description()} layout="switch">
+		<SettingsRow label={m.icon_catalog()} description={m.icon_catalog_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-icon-catalog"
 						label={m.icon_catalog()}
@@ -210,22 +210,22 @@
 	</SettingsSection>
 
 	<SettingsSection title={m.text_and_fonts()}>
-		<SettingsRow label={m.font_size()} description={m.font_size_description()} layout="switch">
+		<SettingsRow label={m.font_size()} description={m.font_size_description()}>
 			{#snippet children({ describedBy })}
 				<FontSizePicker aria-describedby={describedBy} />
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.interface_font()} description={m.interface_font_description()} layout="switch">
+		<SettingsRow label={m.interface_font()} description={m.interface_font_description()}>
 			{#snippet children({ describedBy })}
 				<FontFamilyPicker kind="interface" aria-describedby={describedBy} />
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.monospace_font()} description={m.monospace_font_description()} layout="switch">
+		<SettingsRow label={m.monospace_font()} description={m.monospace_font_description()}>
 			{#snippet children({ describedBy })}
 				<FontFamilyPicker kind="monospace" aria-describedby={describedBy} />
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.code_font()} description={m.code_font_description()} layout="switch">
+		<SettingsRow label={m.code_font()} description={m.code_font_description()}>
 			{#snippet children({ describedBy })}
 				<FontFamilyPicker kind="code" aria-describedby={describedBy} />
 			{/snippet}
@@ -233,9 +233,9 @@
 	</SettingsSection>
 
 	<SettingsSection title={m.layout_and_navigation()}>
-		<SettingsRow label={m.layout_mode()} description={m.layout_mode_description()} layout="switch">
+		<SettingsRow label={m.layout_mode()} description={m.layout_mode_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-layout-mode"
 						label={m.layout_mode()}
@@ -252,10 +252,9 @@
 		<SettingsRow
 			label={m.navigation_default_landing_page_label()}
 			description={m.navigation_default_landing_page_description()}
-			layout="switch"
 		>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-default-landing-page"
 						label={m.navigation_default_landing_page_label()}
@@ -283,9 +282,9 @@
 				/>
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.toast_position()} description={m.toast_position_description()} layout="switch">
+		<SettingsRow label={m.toast_position()} description={m.toast_position_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-toast-position"
 						label={m.toast_position()}
@@ -312,12 +311,12 @@
 	</SettingsSection>
 
 	<SettingsSection title={m.language_and_region()}>
-		<SettingsRow label={m.language()} description={m.account_language_desc()} layout="switch">
+		<SettingsRow label={m.language()} description={m.account_language_desc()}>
 			{#snippet children({ describedBy })}
 				<LocalePicker inline id="accountLocalePicker" aria-describedby={describedBy} />
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.time_format()} description={m.account_time_format_desc()} layout="switch">
+		<SettingsRow label={m.time_format()} description={m.account_time_format_desc()}>
 			{#snippet children({ describedBy })}
 				<TimeFormatPicker id="accountTimeFormatPicker" aria-describedby={describedBy} />
 			{/snippet}
@@ -325,9 +324,9 @@
 	</SettingsSection>
 
 	<SettingsSection title={m.editor()}>
-		<SettingsRow label={m.project_editor_layout()} description={m.project_editor_layout_description()} layout="switch">
+		<SettingsRow label={m.project_editor_layout()} description={m.project_editor_layout_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-project-editor-layout"
 						label={m.project_editor_layout()}
@@ -341,9 +340,9 @@
 				</div>
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.editor_tab_width()} description={m.editor_tab_width_description()} layout="switch">
+		<SettingsRow label={m.editor_tab_width()} description={m.editor_tab_width_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-editor-tab-width"
 						label={m.editor_tab_width()}
@@ -360,9 +359,9 @@
 	</SettingsSection>
 
 	<SettingsSection title={m.containers()}>
-		<SettingsRow label={m.docker_default_shell_label()} description={m.default_shell_preference_description()} layout="switch">
+		<SettingsRow label={m.docker_default_shell_label()} description={m.default_shell_preference_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-default-shell"
 						label={m.docker_default_shell_label()}

@@ -270,7 +270,7 @@
 					</div>
 					{#if isLocalRosetta}
 						<div class="space-y-4 border-t border-border/50 pt-6">
-							{@render groupTitle('Rosetta Runtime', 'Enable local Android hardware display and audio devices for this container.')}
+							{@render groupTitle(m.rosetta_runtime_title(), m.rosetta_runtime_description())}
 							<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 								<div class="flex items-start space-x-2.5">
 									<Checkbox
@@ -280,8 +280,8 @@
 										disabled={submitting}
 									/>
 									<div class="space-y-0.5">
-										<Label for="rosetta-display" weight="normal">Graphical Display (Wayland)</Label>
-										<p class="text-xs text-muted-foreground">Hardware-accelerated desktop &amp; 3D rendering</p>
+										<Label for="rosetta-display" weight="normal">{m.rosetta_runtime_display_label()}</Label>
+										<p class="text-xs text-muted-foreground">{m.rosetta_runtime_display_description()}</p>
 									</div>
 								</div>
 								<div class="flex items-start space-x-2.5">
@@ -292,8 +292,8 @@
 										disabled={submitting}
 									/>
 									<div class="space-y-0.5">
-										<Label for="rosetta-audio" weight="normal">Audio Output (PulseAudio)</Label>
-										<p class="text-xs text-muted-foreground">Native Android Oboe audio playback</p>
+										<Label for="rosetta-audio" weight="normal">{m.rosetta_runtime_audio_label()}</Label>
+										<p class="text-xs text-muted-foreground">{m.rosetta_runtime_audio_description()}</p>
 									</div>
 								</div>
 							</div>

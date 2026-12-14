@@ -536,7 +536,9 @@
 		}
 	}
 
+	const selfProtected = $derived(type === 'container' && disableRedeploy);
 	const redeployDisabledReason = $derived(disableRedeploy ? m.common_redeploy_disabled_arcane_self() : disabledReason);
+	const lifecycleDisabledReason = $derived(selfProtected ? m.common_redeploy_disabled_arcane_self() : disabledReason);
 
 	const buttons = $derived.by((): ActionButton[] => {
 		// Page-provided actions pause while a lifecycle operation is in flight.
@@ -583,8 +585,8 @@
 				group: 'lifecycle',
 				destructive: true,
 				loading: uiLoading.stop,
-				disabled,
-				disabledReason,
+				disabled: disabled || selfProtected,
+				disabledReason: lifecycleDisabledReason,
 				onclick: () => handleStop()
 			});
 		}
@@ -597,8 +599,8 @@
 				placement: 'secondary',
 				group: 'lifecycle',
 				loading: uiLoading.restart,
-				disabled,
-				disabledReason,
+				disabled: disabled || selfProtected,
+				disabledReason: lifecycleDisabledReason,
 				onclick: () => handleRestart()
 			});
 		}
@@ -666,6 +668,8 @@
 				group: 'danger',
 				destructive: true,
 				loading: uiLoading.remove,
+				disabled: disabled || selfProtected,
+				disabledReason: lifecycleDisabledReason,
 				onclick: () => confirmAction('remove')
 			});
 		}

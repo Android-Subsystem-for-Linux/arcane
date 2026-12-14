@@ -566,11 +566,18 @@
 		--diagram-edge-label-background: rgba(255, 255, 255, 0.96);
 		--diagram-minimap-border: rgba(148, 163, 184, 0.24);
 		--diagram-minimap-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
-		height: calc(100dvh - 12.5rem);
-		min-height: 36rem;
+		height: calc(100dvh - var(--rosetta-inset-top, 0px) - var(--mobile-floating-nav-offset, 0px) - 10.5rem);
+		min-height: 22rem;
 		background: var(--diagram-shell-background);
 		border-color: var(--diagram-shell-border);
 		box-shadow: var(--diagram-shell-shadow);
+	}
+
+	@media (min-width: 768px) {
+		.network-diagram-shell {
+			height: calc(100dvh - 12.5rem);
+			min-height: 36rem;
+		}
 	}
 
 	:global(.dark) .network-diagram-shell {

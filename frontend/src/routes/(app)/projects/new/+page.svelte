@@ -385,7 +385,7 @@
 {/snippet}
 
 {#snippet projectNameField(variant: 'inline' | 'block')}
-	<div class="flex min-w-0 items-center">
+	<div class="flex min-w-0 flex-1 items-center">
 		<EnvironmentDestinationSelect
 			bind:value={() => environmentId, pickEnvironment}
 			permission="projects:create"
@@ -402,7 +402,7 @@
 			placeholder={m.compose_project_name_placeholder()}
 			canEdit={!ui.saving && !ui.isLoadingTemplateContent && !composeYamlName}
 			disabledMessage={composeYamlName ? m.compose_project_name_defined_in_yaml() : undefined}
-			class={variant === 'inline' ? 'hidden sm:block' : undefined}
+			class={variant === 'inline' ? 'hidden sm:block' : 'min-w-0 flex-1'}
 		/>
 	</div>
 {/snippet}
@@ -486,9 +486,9 @@
 	<div class="flex min-h-0 flex-1 overflow-hidden">
 		<div class="mx-auto h-full w-full max-w-full min-w-0">
 			<div class="flex h-full min-h-0 flex-col gap-4">
-				<div class="block flex-shrink-0 py-4 sm:hidden">
+				<div class="flex shrink-0 items-center justify-between gap-2 px-1 py-2 sm:hidden">
 					{@render projectNameField('block')}
-					<ProjectTagEditor bind:tags={newProjectTags} availableTags={availableProjectTags} canEdit={!ui.saving} class="mt-2" />
+					<ProjectTagEditor bind:tags={newProjectTags} availableTags={availableProjectTags} canEdit={!ui.saving} class="shrink-0" />
 				</div>
 
 				{#if loadNotices.length > 0}

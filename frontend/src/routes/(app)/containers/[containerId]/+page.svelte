@@ -485,7 +485,7 @@
 		try {
 			await openRosettaDisplay({ containerId: container.id, containerName: containerDisplayName });
 		} catch (error) {
-			toast.error('Unable to open display', {
+			toast.error(m.rosetta_display_open_failed(), {
 				description: error instanceof Error ? error.message : String(error)
 			});
 		}
@@ -494,11 +494,12 @@
 	const containerExtraActions = $derived.by((): ActionButton[] => {
 		if (!container) return [];
 		const list: ActionButton[] = [];
+		const selfProtected = !!container.redeployDisabled;
 		if (hasRosettaDisplay) {
 			list.push({
 				id: 'rosetta-display',
 				action: 'base',
-				label: 'Display',
+				label: m.rosetta_display(),
 				icon: MonitorIcon,
 				group: 'lifecycle',
 				onclick: handleOpenRosettaDisplay
@@ -543,7 +544,8 @@
 				label: isContainerPaused ? m.common_unpause() : m.common_pause(),
 				group: 'lifecycle',
 				loading: lifecycleStatus !== '',
-				disabled: isLifecycleActionPending,
+				disabled: isLifecycleActionPending || selfProtected,
+				disabledReason: selfProtected ? m.common_redeploy_disabled_arcane_self() : undefined,
 				onclick: isContainerPaused ? handleUnpauseContainer : handlePauseContainer
 			});
 		}
@@ -587,7 +589,8 @@
 				label: m.common_kill(),
 				group: 'danger',
 				destructive: true,
-				disabled: isLifecycleActionPending,
+				disabled: isLifecycleActionPending || selfProtected,
+				disabledReason: selfProtected ? m.common_redeploy_disabled_arcane_self() : undefined,
 				onclick: () => (killDialogOpen = true)
 			});
 		}
@@ -607,7 +610,7 @@
 		<div class="flex min-w-0 items-center">
 			<EnvironmentDestinationSelect value={currentEnvId} variant="prefix" readonly />
 			<h1
-				class="max-w-40 min-w-0 truncate text-sm font-semibold sm:max-w-56 md:max-w-72 lg:max-w-88"
+				class="max-w-64 min-w-0 truncate text-sm font-semibold sm:max-w-72 md:max-w-88 lg:max-w-104"
 				title={containerDisplayName}
 			>
 				{containerDisplayName}
@@ -672,12 +675,12 @@
 					</div>
 					<div>
 						<div class="flex items-center gap-2 text-sm font-semibold">
-							<span>Display</span>
+							<span>{m.rosetta_display()}</span>
 							<Badge variant={rosettaDisplayState?.ready ? 'green' : 'secondary'} size="xs">
 								{#if rosettaDisplayState?.ready}
-									{rosettaDisplayState.kmsActive ? 'Active' : 'Ready · Idle'}
+									{rosettaDisplayState.kmsActive ? m.rosetta_display_active() : m.rosetta_display_ready_idle()}
 								{:else}
-									Starting
+									{m.rosetta_display_starting()}
 								{/if}
 							</Badge>
 						</div>
@@ -690,7 +693,7 @@
 							{:else if rosettaDisplayState?.gpuRenderer}
 								{rosettaDisplayState.gpuRenderer}
 							{:else}
-								Hardware-accelerated display worker ready
+								{m.rosetta_display_worker_ready()}
 							{/if}
 						</p>
 					</div>
@@ -701,7 +704,7 @@
 					onclick={handleOpenRosettaDisplay}
 				>
 					<MonitorIcon class="size-4" />
-					<span>Open Display</span>
+					<span>{m.rosetta_display_open()}</span>
 				</button>
 			</div>
 		{/if}

@@ -1007,7 +1007,9 @@
 		<div class="editor-status">
 			<span>{diagnosticSummary.errors} {m.editor_errors()}</span>
 			<span>{diagnosticSummary.warnings} {m.editor_warnings()}</span>
-			<span>{m.editor_schema()}: {diagnosticSummary.schemaStatus}</span>
+			{#if diagnosticSummary.schemaStatus !== 'unavailable'}
+				<span>{m.editor_schema()}: {diagnosticSummary.schemaStatus}</span>
+			{/if}
 			<span>{m.editor_line()} {diagnosticSummary.cursorLine}, {m.editor_column()} {diagnosticSummary.cursorCol}</span>
 			<span>{m.diagnostics()}: {countCurrentDiagnostics()}</span>
 			{#if !validationReady}

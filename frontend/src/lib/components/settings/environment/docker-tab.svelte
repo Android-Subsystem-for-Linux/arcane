@@ -6,6 +6,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { isRosettaBridgeAvailable } from '#lib/rosetta/bridge.js';
 	import type { UpdateCheckRegistry } from '#lib/types/settings.js';
 	import {
 		arcaneImageRegistryOptions,
@@ -65,6 +66,7 @@
 		{ value: 'never', label: m.common_never(), description: m.deploy_pull_policy_never() }
 	];
 
+	const isRosettaHost = isRosettaBridgeAvailable();
 	const registryOptions = arcaneImageRegistryOptions();
 	const updateCheckRegistryOptions = arcaneUpdateCheckRegistryOptions();
 	const updateCheckImage = $derived(arcaneUpdateCheckImage(formInputs.updateCheckRegistry.value, environmentId === '0'));
@@ -160,51 +162,53 @@
 			{/snippet}
 		</SettingsRow>
 
-		<SettingsRow
-			for="toolsImageRegistry"
-			label={m.tools_image_registry_label()}
-			description={m.tools_image_registry_description()}
-			mixed={mixed('toolsImageRegistry')}
-		>
-			{#snippet children({ describedBy })}
-				<SelectWithLabel
-					id="toolsImageRegistry"
-					name="toolsImageRegistry"
-					hideLabel
-					bind:value={formInputs.toolsImageRegistry.value}
-					label={m.tools_image_registry_label()}
-					options={registryOptions}
-					onValueChange={(v) => (formInputs.toolsImageRegistry.value = v as 'ghcr.io' | 'docker.io')}
-					placeholder={mixed('toolsImageRegistry') ? m.mixed() : undefined}
-					aria-describedby={describedBy}
-				/>
-			{/snippet}
-			{#snippet helpText()}
-				<span class="font-mono">{arcaneToolsImage(formInputs.toolsImageRegistry.value)}</span>
-			{/snippet}
-		</SettingsRow>
+		{#if !isRosettaHost}
+			<SettingsRow
+				for="toolsImageRegistry"
+				label={m.tools_image_registry_label()}
+				description={m.tools_image_registry_description()}
+				mixed={mixed('toolsImageRegistry')}
+			>
+				{#snippet children({ describedBy })}
+					<SelectWithLabel
+						id="toolsImageRegistry"
+						name="toolsImageRegistry"
+						hideLabel
+						bind:value={formInputs.toolsImageRegistry.value}
+						label={m.tools_image_registry_label()}
+						options={registryOptions}
+						onValueChange={(v) => (formInputs.toolsImageRegistry.value = v as 'ghcr.io' | 'docker.io')}
+						placeholder={mixed('toolsImageRegistry') ? m.mixed() : undefined}
+						aria-describedby={describedBy}
+					/>
+				{/snippet}
+				{#snippet helpText()}
+					<span class="font-mono">{arcaneToolsImage(formInputs.toolsImageRegistry.value)}</span>
+				{/snippet}
+			</SettingsRow>
 
-		<SettingsRow
-			for="updateCheckRegistry"
-			label={m.update_check_registry_label()}
-			description={m.update_check_registry_description()}
-			helpText={updateCheckImage ? updateCheckImageHelp : undefined}
-			mixed={mixed('updateCheckRegistry')}
-		>
-			{#snippet children({ describedBy })}
-				<SelectWithLabel
-					id="updateCheckRegistry"
-					name="updateCheckRegistry"
-					hideLabel
-					bind:value={formInputs.updateCheckRegistry.value}
-					label={m.update_check_registry_label()}
-					options={updateCheckRegistryOptions}
-					onValueChange={(v) => (formInputs.updateCheckRegistry.value = v as UpdateCheckRegistry)}
-					placeholder={mixed('updateCheckRegistry') ? m.mixed() : undefined}
-					aria-describedby={describedBy}
-				/>
-			{/snippet}
-		</SettingsRow>
+			<SettingsRow
+				for="updateCheckRegistry"
+				label={m.update_check_registry_label()}
+				description={m.update_check_registry_description()}
+				helpText={updateCheckImage ? updateCheckImageHelp : undefined}
+				mixed={mixed('updateCheckRegistry')}
+			>
+				{#snippet children({ describedBy })}
+					<SelectWithLabel
+						id="updateCheckRegistry"
+						name="updateCheckRegistry"
+						hideLabel
+						bind:value={formInputs.updateCheckRegistry.value}
+						label={m.update_check_registry_label()}
+						options={updateCheckRegistryOptions}
+						onValueChange={(v) => (formInputs.updateCheckRegistry.value = v as UpdateCheckRegistry)}
+						placeholder={mixed('updateCheckRegistry') ? m.mixed() : undefined}
+						aria-describedby={describedBy}
+					/>
+				{/snippet}
+			</SettingsRow>
+		{/if}
 
 		<SettingsRow
 			for="base-server-url"

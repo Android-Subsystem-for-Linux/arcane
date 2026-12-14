@@ -66,3 +66,26 @@ func TestIsLocalImage(t *testing.T) {
 		})
 	}
 }
+
+func TestIsLocalImageForAPIVersion(t *testing.T) {
+	const repoDigest = "rosetta-phosh@sha256:51b67269f354137895d43f3b3d810bfacd3945438e94dc5ac55fdac340352f48"
+	unannotatedLocal := mobyImage.InspectResponse{
+		RepoDigests: []string{repoDigest},
+		Descriptor:  &ocispec.Descriptor{MediaType: "application/vnd.oci.image.index.v1+json"},
+	}
+	pulled := mobyImage.InspectResponse{
+		RepoDigests: []string{repoDigest},
+		Descriptor:  &ocispec.Descriptor{MediaType: "application/vnd.oci.image.index.v1+json"},
+		Identity:    &mobyImage.Identity{Pull: []mobyImage.PullIdentity{{Repository: "docker.io/library/alpine"}}},
+	}
+
+	if !IsLocalImageForAPIVersion(unannotatedLocal, "1.57") {
+		t.Fatal("expected unannotated containerd image without Identity.Pull on API 1.57 to be local")
+	}
+	if IsLocalImageForAPIVersion(unannotatedLocal, "1.47") {
+		t.Fatal("expected pre-1.53 daemon without Identity support to preserve legacy heuristic")
+	}
+	if IsLocalImageForAPIVersion(pulled, "1.57") {
+		t.Fatal("expected pulled image with Identity.Pull on API 1.57 to be remote")
+	}
+}

@@ -41,7 +41,6 @@ go_library(
         "@app_getarcane_kit_docker//:docker",
         "@app_getarcane_kit_docker//compat",
         "@app_getarcane_kit_docker//types",
-        "@app_getarcane_kit_sys_cgroup//:cgroup",
         "@app_getarcane_kit_updater//:updater",
         "@app_getarcane_kit_updater//labels",
         "@app_getarcane_kit_updater//pkg/utils/tagpolicy",

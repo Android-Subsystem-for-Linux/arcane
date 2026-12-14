@@ -163,8 +163,13 @@ func (s *Service) startPatch(
 	if storeErr := s.requireContainerdImageStore(ctx); storeErr != nil {
 		return nil, nil, storeErr
 	}
+	var apiVersion string
 	imageInspect, err := s.dockerService.Call(ctx, dockerInternal.TimeoutImage, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ImageInspectResult, error) {
-		return dockerClient.ImageInspect(ctx, imageID)
+		res, inspectErr := dockerClient.ImageInspect(ctx, imageID)
+		if inspectErr == nil {
+			apiVersion = dockerClient.ClientVersion()
+		}
+		return res, inspectErr
 	})
 	if err != nil {
 		return nil, nil, common.ClassifyDockerError(fmt.Errorf("failed to inspect image: %w", err))
@@ -178,7 +183,7 @@ func (s *Service) startPatch(
 	}
 	imageRef := cmp.Or(existing.OriginalRef, imageInspect.RepoTags[0])
 	// Never pulled or pushed: BuildKit cannot fetch the image to patch it.
-	if len(imageInspect.RepoDigests) == 0 || imageref.IsLocalImage(imageInspect.InspectResponse) {
+	if len(imageInspect.RepoDigests) == 0 || imageref.IsLocalImageForAPIVersion(imageInspect.InspectResponse, apiVersion) {
 		return nil, nil, common.ErrImageLocalOnly
 	}
 
@@ -760,10 +765,15 @@ func (s *Service) ListPatchTargets(ctx context.Context, envID string, params pag
 		inspectGroup.Go(func() (workerErr error) {
 			defer concurrency.RecoverToError(&workerErr, "patch target inspect worker")
 
+			var apiVersion string
 			inspect, inspectErr := s.dockerService.Call(ctx, dockerInternal.TimeoutImage, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ImageInspectResult, error) {
-				return dockerClient.ImageInspect(ctx, scans[i].ID)
+				res, callErr := dockerClient.ImageInspect(ctx, scans[i].ID)
+				if callErr == nil {
+					apiVersion = dockerClient.ClientVersion()
+				}
+				return res, callErr
 			})
-			localOnly[i] = inspectErr == nil && imageref.IsLocalImage(inspect.InspectResponse)
+			localOnly[i] = inspectErr == nil && imageref.IsLocalImageForAPIVersion(inspect.InspectResponse, apiVersion)
 			return nil
 		})
 	}

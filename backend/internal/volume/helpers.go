@@ -83,7 +83,9 @@ func (s *VolumeService) getVolumeHelperImage(ctx context.Context) (string, error
 		return toolsImage, nil
 	}
 
-	pullErr := s.imageService.PullImage(ctx, toolsImage, io.Discard, types.SystemUser, nil)
+	pullCtx, cancelPull := context.WithTimeout(ctx, 15*time.Second)
+	pullErr := s.imageService.PullImage(pullCtx, toolsImage, io.Discard, types.SystemUser, nil)
+	cancelPull()
 	if pullErr == nil {
 		slog.InfoContext(ctx, "volume service: helper image strategy selected", "strategy", "tools-pulled", "image", toolsImage)
 		return toolsImage, nil

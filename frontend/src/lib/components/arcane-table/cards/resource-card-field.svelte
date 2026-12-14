@@ -19,12 +19,14 @@
 	} = $props();
 </script>
 
-<div class={cn('flex min-h-6 min-w-0 text-sm', layout === 'stacked' ? 'flex-col items-stretch gap-1' : 'items-start gap-3')}>
+<div
+	class={cn(
+		'flex min-h-6 min-w-0 text-sm',
+		layout === 'stacked' ? 'flex-col items-stretch gap-1' : 'items-start justify-between gap-3'
+	)}
+>
 	<dt
-		class={cn(
-			'flex h-6 shrink-0 items-center gap-1.5 text-xs-plus leading-5 text-muted-foreground',
-			layout === 'stacked' ? 'w-auto' : 'w-28'
-		)}
+		class="flex h-6 shrink-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground"
 	>
 		{#if Icon}
 			<Icon class={cn('size-3.5 shrink-0', iconClass ?? 'opacity-70')} />
@@ -34,7 +36,7 @@
 	<dd
 		class={cn(
 			'flex min-h-6 min-w-0 flex-wrap items-center gap-1 overflow-hidden wrap-break-word *:max-w-full *:min-w-0',
-			layout === 'stacked' ? 'w-full' : 'flex-1'
+			layout === 'stacked' ? 'w-full text-left' : 'justify-end text-right'
 		)}
 	>
 		{@render children()}

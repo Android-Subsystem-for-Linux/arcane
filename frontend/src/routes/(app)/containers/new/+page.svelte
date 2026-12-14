@@ -50,8 +50,8 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
-	<div class="sticky top-0 mb-2 border-b">
-		<div class="mx-auto flex h-16 max-w-full items-center gap-4 px-6">
+	<div class="sticky top-0 z-10 mb-2 border-b bg-background/95 backdrop-blur-sm">
+		<div class="mx-auto flex h-16 max-w-full items-center gap-3 px-4 sm:gap-4 sm:px-6">
 			<ArcaneButton
 				action="base"
 				tone="ghost"
@@ -61,15 +61,21 @@
 				customLabel={m.common_back()}
 			/>
 			<div class="hidden h-4 w-px bg-border sm:block"></div>
-			<h1 class="flex-1 text-base font-semibold">{m.create_container_title()}</h1>
+			<h1 class="min-w-0 flex-1 truncate text-lg font-semibold sm:text-xl">{m.create_container_title()}</h1>
 			<EnvironmentDestinationSelect
 				bind:value={() => environmentId, (value) => (pickedEnvironmentId = value)}
 				permission="containers:create"
 			/>
+			<ArcaneButton
+				action="create"
+				customLabel={m.common_create()}
+				loading={createContainerMutation.isPending}
+				onclick={handleSubmit}
+			/>
 		</div>
 	</div>
 
-	<div class="mx-auto w-full max-w-full space-y-6 px-6 py-6">
+	<div class="mx-auto w-full max-w-full space-y-6 px-4 py-6 pb-(--mobile-floating-nav-offset,1.5rem) sm:px-6 desktop-layout:pb-6">
 		<ContainerForm
 			mode="create"
 			{form}

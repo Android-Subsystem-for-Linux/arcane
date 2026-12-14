@@ -61,7 +61,7 @@
 	}
 
 	const deployPullPolicyOptions = [
-		{ value: 'missing', label: 'Missing', description: m.deploy_pull_policy_missing() },
+		{ value: 'missing', label: m.deploy_pull_policy_missing_label(), description: m.deploy_pull_policy_missing() },
 		{ value: 'always', label: m.common_always(), description: m.deploy_pull_policy_always() },
 		{ value: 'never', label: m.common_never(), description: m.deploy_pull_policy_never() }
 	];
@@ -105,7 +105,7 @@
 {/snippet}
 
 <div class="space-y-8">
-	<SettingsSection title={m.environments_docker_settings_title()}>
+	<SettingsSection>
 		<SettingsRow
 			for="shellSelectValue"
 			label={m.docker_default_shell_label()}

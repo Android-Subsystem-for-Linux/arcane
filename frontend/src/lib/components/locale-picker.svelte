@@ -9,6 +9,7 @@
 	import { queryKeys } from '#lib/query/query-keys.js';
 	import { userService } from '#lib/services/user-service.js';
 	import userStore from '#lib/stores/user-store.svelte.js';
+	import { cn } from '#lib/utils.js';
 	import { extractApiErrorMessage } from '#lib/utils/api.js';
 	import { setLocale } from '#lib/utils/formatting.js';
 
@@ -16,12 +17,14 @@
 		inline = false,
 		id = 'localePicker',
 		class: className = '',
+		triggerClass = '',
 		'aria-describedby': ariaDescribedby,
 		onOpenChange
 	}: {
 		inline?: boolean;
 		id?: string;
 		class?: string;
+		triggerClass?: string;
 		'aria-describedby'?: string;
 		onOpenChange?: (open: boolean) => void;
 	} = $props();
@@ -79,7 +82,12 @@
 			onOpenChange?.(open);
 		}}
 	>
-		<Select.Trigger {id} class={compact ? 'h-9 w-32' : 'w-full'} aria-label={ariaLabel} aria-describedby={ariaDescribedby}>
+		<Select.Trigger
+			{id}
+			class={cn(compact ? 'h-9 w-32' : 'w-full', triggerClass)}
+			aria-label={ariaLabel}
+			aria-describedby={ariaDescribedby}
+		>
 			<span class="truncate">{locales[currentLocale]}</span>
 		</Select.Trigger>
 		<Select.Content class={compact ? 'max-w-70 min-w-40' : undefined}>

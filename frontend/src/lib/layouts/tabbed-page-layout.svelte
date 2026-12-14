@@ -108,7 +108,7 @@
 			{#if showFloatingHeader !== false}
 				{@render fullHeader()}
 			{/if}
-			<div class="flex min-h-0 flex-1 flex-col px-1 py-4 pb-2 sm:px-4">
+			<div class="flex min-h-0 flex-1 flex-col px-1 py-4 pb-(--mobile-floating-nav-offset,1.5rem) sm:px-4 desktop-layout:pb-4">
 				{@render tabContent(selectedTab)}
 			</div>
 		</div>

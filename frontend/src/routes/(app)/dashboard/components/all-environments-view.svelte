@@ -400,7 +400,7 @@
 			id: `${item.environment.id}-details`,
 			action: 'inspect',
 			placement: 'primary',
-			iconOnly: true,
+			iconOnly: false,
 			label: m.common_view_details(),
 			onclick: () => void goto(resolve('/(app)/agents/[id]', { id: item.environment.id })),
 			icon: InspectIcon
@@ -411,8 +411,8 @@
 				id: `${item.environment.id}-prune`,
 				action: 'prune',
 				placement: 'primary',
-				iconOnly: true,
-				label: m.quick_actions_prune_system(),
+				iconOnly: false,
+				label: m.prune(),
 				loading: pruningEnvironmentId === item.environment.id || pruneDefaultsLoadingId === item.environment.id,
 				disabled: !canPruneEnvironment(item) || !!pruningEnvironmentId || !!pruneDefaultsLoadingId,
 				onclick: () => void openPruneDialog(item.environment.id)

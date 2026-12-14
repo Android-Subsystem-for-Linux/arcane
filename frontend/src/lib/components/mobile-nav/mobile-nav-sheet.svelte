@@ -134,8 +134,13 @@
 
 		<div class="border-t border-border/60 px-4 pt-3 pb-(--rosetta-sheet-bottom)">
 			<div class="flex items-center gap-2">
-				<ThemeModeSelector class="grid min-w-0 flex-1 grid-cols-3" />
-				<LocalePicker inline={true} id="mobileLocalePicker" class="shrink-0 text-sm" />
+				<ThemeModeSelector class="grid h-9 min-w-0 flex-1 grid-cols-3" />
+				<LocalePicker
+					inline={true}
+					id="mobileLocalePicker"
+					class="shrink-0"
+					triggerClass="h-9 w-28 px-2.5 text-xs"
+				/>
 			</div>
 		</div>
 	</Drawer.Content>

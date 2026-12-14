@@ -37,7 +37,8 @@ import {
 	MonitorIcon,
 	AgentIcon,
 	PaletteIcon,
-	ConnectionIcon
+	ConnectionIcon,
+	RefreshIcon
 } from '#lib/icons/index.js';
 import { m } from '#lib/paraglide/messages.js';
 import { environmentStore } from '#lib/stores/environment.store.svelte.js';
@@ -123,7 +124,7 @@ export const navigationItems: NavigationSections = {
 		{
 			title: m.git_syncs_title(),
 			url: resolve('/(app)/gitops'),
-			icon: GitBranchIcon,
+			icon: RefreshIcon,
 			shortcut: ['mod', 'g'],
 			accessSurfaceId: 'route.gitops',
 			items: [
@@ -178,7 +179,7 @@ export const navigationItems: NavigationSections = {
 				{
 					title: m.networks_topology_button(),
 					url: resolve('/(app)/networks/topology'),
-					icon: GitBranchIcon,
+					icon: ConnectionIcon,
 					accessSurfaceId: 'route.networks.topology'
 				}
 			]

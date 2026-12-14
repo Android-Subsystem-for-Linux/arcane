@@ -7,6 +7,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import type { IconType } from '#lib/icons/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { environmentStore } from '#lib/stores/environment.store.svelte.js';
 	import { cn } from '#lib/utils.js';
 	import { rowKey } from '#lib/utils/environments.js';
 
@@ -97,6 +98,7 @@
 	);
 
 	const environmentId = $derived((item as { environmentId?: string }).environmentId);
+	const showEnvironmentContext = $derived(Boolean(environmentId) && environmentStore.shown.length > 1);
 	const visibleFields = $derived(fields.filter((f) => f.show !== false));
 	const subtitleValue = $derived(subtitle?.(item));
 	const footerValue = $derived(footer?.getValue(item));
@@ -147,7 +149,7 @@
 		{/if}
 		<div class="min-w-0 flex-1">
 			{#if titleContent}
-				<h3 class="flex min-w-0 text-sm leading-tight font-medium">
+				<h3 class="flex min-w-0 text-sm-plus leading-tight font-semibold">
 					{#if hrefValue}
 						<a
 							href={hrefValue}
@@ -160,7 +162,7 @@
 					{/if}
 				</h3>
 			{:else}
-				<h3 class="line-clamp-2 text-sm leading-tight font-medium wrap-anywhere" title={title(item)}>
+				<h3 class="line-clamp-2 text-sm-plus leading-tight font-semibold wrap-anywhere" title={title(item)}>
 					{#if hrefValue}
 						<a
 							href={hrefValue}
@@ -234,7 +236,7 @@
 		onclick={onclick ? () => onclick(item) : undefined}
 		class={hrefValue ? 'stretched-link-host' : undefined}
 		title={cardTitle}
-		context={environmentId ? cardContext : undefined}
+		context={showEnvironmentContext ? cardContext : undefined}
 		actions={rowActions || expander ? cardActions : undefined}
 		badges={resolvedBadges.length > 0 ? cardBadges : undefined}
 		fields={hasFields ? cardFields : undefined}

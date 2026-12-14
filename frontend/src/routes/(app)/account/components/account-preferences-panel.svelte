@@ -111,7 +111,7 @@
 </script>
 
 <div class="space-y-8">
-	<SettingsSection title={m.theme()}>
+	<SettingsSection title={m.appearance_title()}>
 		<SettingsRow label={m.account_theme()} description={m.appearance_theme_current_user_description()}>
 			{#snippet children({ describedBy })}
 				<ThemeModeSelector aria-describedby={describedBy} />

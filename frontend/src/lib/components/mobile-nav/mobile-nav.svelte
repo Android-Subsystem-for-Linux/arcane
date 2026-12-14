@@ -2,6 +2,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 
 	import {
 		getAvailableMobileNavItems,
@@ -53,7 +54,8 @@
 	});
 
 	const currentPath = $derived(page.url.pathname);
-	const showLabels = $derived(navigationSettings?.showLabels ?? true);
+	const shortViewport = new MediaQuery('max-height: 499px');
+	const showLabels = $derived((navigationSettings?.showLabels ?? true) && !shortViewport.current);
 
 	const leftItems = $derived(pinnedItems.slice(0, Math.floor(pinnedItems.length / 2)));
 	const rightItems = $derived(pinnedItems.slice(Math.floor(pinnedItems.length / 2)));
@@ -123,12 +125,13 @@
 			'pointer-events-auto isolate w-49/50 max-w-md origin-bottom transform-gpu touch-pan-x touch-pinch-zoom overscroll-contain subpixel-antialiased will-change-transform contain-layout contain-paint contain-style backface-hidden',
 			'[&_:is(button,a)]:pointer-events-auto [&_:is(button,a)]:relative [&_:is(button,a)]:isolate [&_:is(button,a)]:z-(--arcane-z-raised) [&_:is(button,a)]:touch-manipulation pointer-fine:[&_:is(button,a)]:cursor-pointer',
 			'motion-reduce:transition-none motion-reduce:[&_button]:transform-none!',
-			'fixed bottom-floating-nav left-1/2 z-(--arcane-z-app-chrome) -translate-x-1/2 pointer-fine:hover:border-border pointer-fine:hover:shadow-lg',
+			'fixed left-1/2 z-(--arcane-z-app-chrome) -translate-x-1/2 pointer-fine:hover:border-border pointer-fine:hover:shadow-lg',
+			shortViewport.current ? 'bottom-2' : 'bottom-floating-nav',
 			'border-border/90 bg-card/94 backdrop-blur-xl',
 			'shadow-surface transition duration-300 ease-out select-none',
 			'flex items-center',
 			'rounded-3xl border',
-			showLabels ? 'gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-2' : 'gap-2 px-3 py-1.5 sm:gap-2.5 sm:px-3.5 sm:py-2',
+			showLabels ? 'gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-2' : 'gap-2 px-2.5 py-1 sm:gap-2.5 sm:px-3 sm:py-1.5',
 			visible ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-full scale-95 opacity-0',
 			className
 		)
@@ -142,6 +145,14 @@
 	ontouchcancelcapture={gestures.handleTouchEnd}
 	onscrollcapture={gestures.handleScroll}
 />
+
+{#if visible}
+	<div
+		aria-hidden="true"
+		class="pointer-events-none fixed inset-x-0 bottom-0 z-[calc(var(--arcane-z-app-chrome)-1)] bg-linear-to-t from-background via-background/85 to-transparent"
+		style="height: calc(var(--mobile-floating-nav-offset, 4.5rem) + 0.75rem)"
+	></div>
+{/if}
 
 <nav
 	{@attach gestures.attach}

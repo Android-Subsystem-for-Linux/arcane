@@ -97,6 +97,7 @@
 	const environmentFilterOptions = $derived(
 		environmentColumn?.columnDef.meta?.filterOptions ?? environmentStore.shown.map((env) => ({ label: env.name, value: env.id }))
 	);
+	const showEnvironmentFilter = $derived(Boolean(environmentColumn) && environmentFilterOptions.length > 1);
 	const usageColumn = $derived(table.getAllColumns().some((col) => col.id === 'inUse') ? table.getColumn('inUse') : undefined);
 	const updatesColumn = $derived(
 		table.getAllColumns().some((col) => col.id === 'updates') ? table.getColumn('updates') : undefined
@@ -131,7 +132,7 @@
 	const hasFilterColumns = $derived(
 		!withoutFilters &&
 			[
-				environmentColumn,
+				showEnvironmentFilter,
 				typeColumn && typeColumnFilterOptions.length > 0,
 				tagsColumn && tagsColumnFilterOptions.length > 0,
 				labelColumn,
@@ -148,7 +149,7 @@
 </script>
 
 {#snippet filterList()}
-	{#if environmentColumn}
+	{#if showEnvironmentFilter && environmentColumn}
 		<DataTableFacetedFilter column={environmentColumn} title={m.resource_environment_cap()} options={environmentFilterOptions} />
 	{/if}
 	{#if typeColumn && typeColumnFilterOptions.length > 0}
@@ -235,14 +236,14 @@
 	{/if}
 {/snippet}
 
-<div class={cn('flex flex-wrap items-center gap-2 px-4 py-3 md:flex-nowrap', className)}>
+<div class={cn('flex flex-wrap items-center gap-2 px-4 py-3 desktop-layout:flex-nowrap', className)}>
 	<div
 		class={cn(
-			'order-1 flex flex-1 items-center gap-2 md:min-w-0 md:flex-wrap',
+			'order-1 flex flex-1 items-center gap-2 desktop-layout:min-w-0 desktop-layout:flex-wrap',
 			isFiltered ? 'min-w-56' : 'min-w-36'
 		)}
 	>
-		<InputGroup.Root class="min-w-0 flex-1 md:w-64 md:flex-none">
+		<InputGroup.Root class="min-w-0 flex-1 desktop-layout:w-64 desktop-layout:flex-none">
 			<InputGroup.Addon>
 				<SearchIcon aria-hidden="true" />
 			</InputGroup.Addon>
@@ -258,11 +259,11 @@
 		</InputGroup.Root>
 
 		{#if hasFilterColumns}
-			<div class="hidden items-center gap-1.5 md:flex">
+			<div class="hidden items-center gap-1.5 desktop-layout:flex">
 				{@render filterList()}
 			</div>
 
-			<div class="shrink-0 md:hidden">
+			<div class="shrink-0 desktop-layout:hidden">
 				<Popover.Root>
 					<Popover.Trigger>
 						{#snippet child({ props })}
@@ -306,42 +307,42 @@
 		{/if}
 	</div>
 
-	<div class="contents md:order-2 md:ml-auto md:flex md:shrink-0 md:items-center md:gap-2">
+	<div class="contents desktop-layout:order-2 desktop-layout:ml-auto desktop-layout:flex desktop-layout:shrink-0 desktop-layout:items-center desktop-layout:gap-2">
 		{@render selectionActions()}
 
 		{#if customToolbarActions}
-			<div class="order-4 flex w-full items-center justify-end md:order-none md:w-auto md:shrink-0">
+			<div class="order-4 flex w-full items-center justify-end desktop-layout:order-none desktop-layout:w-auto desktop-layout:shrink-0">
 				{@render customToolbarActions()}
 			</div>
 		{/if}
 
 		{#if statusIndicator}
-			<div class="order-4 flex shrink-0 items-center md:order-none">
+			<div class="order-4 flex shrink-0 items-center desktop-layout:order-none">
 				{@render statusIndicator()}
 			</div>
 		{/if}
 
 		{#if pagination}
-			<div class="order-5 flex w-full items-center justify-end md:order-none md:w-auto md:shrink-0">
+			<div class="order-5 flex w-full items-center justify-end desktop-layout:order-none desktop-layout:w-auto desktop-layout:shrink-0">
 				{@render pagination()}
 			</div>
 		{/if}
 
 		{#if onViewModeChange}
-			<ButtonGroup.Root class="hidden shrink-0 md:flex">
+			<ButtonGroup.Root class="hidden shrink-0 desktop-layout:flex">
 				{@render viewModeButton('list', LayoutListIcon, m.table_view_list())}
 				{@render viewModeButton('grid', LayoutGridIcon, m.table_view_grid())}
 			</ButtonGroup.Root>
 		{/if}
 
-		<div class="order-3 hidden shrink-0 md:order-none md:block">
+		<div class="order-3 hidden shrink-0 desktop-layout:order-none desktop-layout:block">
 			{#if viewMode === 'grid'}
 				<DataTableViewOptions {table} {pageSize} {onPageSizeChange} {customViewOptions} showSorting />
 			{:else}
 				<DataTableViewOptions {table} {pageSize} {onPageSizeChange} {customViewOptions} {wrapText} {onToggleWrapText} />
 			{/if}
 		</div>
-		<div class="order-3 shrink-0 md:hidden">
+		<div class="order-3 shrink-0 desktop-layout:hidden">
 			{#if mobileFields.length > 0 && onToggleMobileField}
 				<DataTableViewOptions
 					{table}

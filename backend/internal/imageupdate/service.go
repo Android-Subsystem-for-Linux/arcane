@@ -837,7 +837,7 @@ func (s *ImageUpdateService) inspectLocalImageSnapshot(ctx context.Context, imag
 		AllDigests:        kit.Ternary(len(allDigests) > 0, allDigests, []string{inspectResponse.ID}),
 		RepositoryDigests: repositoryDigests,
 		RepoTags:          inspectResponse.RepoTags,
-		IsLocalBuild:      imageref.IsLocalImageForAPIVersion(inspectResponse.InspectResponse, apiVersion) || isLocalBuildImageRef(imageRef, composeBuildRefs),
+		IsLocalBuild:      imageref.IsLocalImageRefForAPIVersion(inspectResponse.InspectResponse, imageRef, apiVersion) || isLocalBuildImageRef(imageRef, composeBuildRefs),
 		Version:           strings.TrimSpace(kit.FromPtr(inspectResponse.Config).Labels[registryInternal.OCIImageVersionLabel]),
 		Created:           created,
 		Platform: v1.Platform{

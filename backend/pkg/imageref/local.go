@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	mobyImage "github.com/moby/moby/api/types/image"
+	"kit.getarcane.app/updater/refs"
 )
 
 // imageNameAnnotation is set on the descriptor of an image imported from an
@@ -33,6 +34,36 @@ func IsLocalImage(img mobyImage.InspectResponse) bool {
 // Identity.Pull was created or loaded locally.
 func IsLocalImageForAPIVersion(img mobyImage.InspectResponse, apiVersion string) bool {
 	return isLocalImage(img, apiVersionAtLeast(apiVersion, 1, 53))
+}
+
+// IsLocalImageRefForAPIVersion extends IsLocalImageForAPIVersion for a specific
+// imageRef. When Docker 29+ records Identity.Pull repositories on a pulled
+// image, any local alias tag created via `docker tag` under a different
+// repository (for example, re-tagging a mirror-pulled image as `debian:trixie-slim`)
+// has no remote pull origin for that repository and is treated as local.
+func IsLocalImageRefForAPIVersion(img mobyImage.InspectResponse, imageRef, apiVersion string) bool {
+	if IsLocalImageForAPIVersion(img, apiVersion) {
+		return true
+	}
+	if img.Identity == nil || len(img.Identity.Pull) == 0 || strings.TrimSpace(imageRef) == "" {
+		return false
+	}
+	requested, err := refs.NormalizeReference(imageRef)
+	if err != nil {
+		return false
+	}
+	hasComparablePull := false
+	for _, pull := range img.Identity.Pull {
+		pulled, pullErr := refs.NormalizeReference(pull.Repository)
+		if pullErr != nil {
+			continue
+		}
+		hasComparablePull = true
+		if pulled.RegistryHost == requested.RegistryHost && pulled.Repository == requested.Repository {
+			return false
+		}
+	}
+	return hasComparablePull
 }
 
 func isLocalImage(img mobyImage.InspectResponse, identitySupported bool) bool {

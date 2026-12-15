@@ -94,11 +94,15 @@ export async function emitLegacyWebView(distDir) {
 	await inParallel(chunks, ensureLegacyEsm);
 
 	const colorNeeds = {};
+	const legacyCssMap = {};
 	const flexGap = [];
 	const warnings = [];
 	for (const file of sheets) {
-		const result = legacyStylesheet(await fs.readFile(file, 'utf8'), path.relative(distDir, file));
-		await emit(file.replace(/\.css$/, '.legacy.css'), result.legacy);
+		const rel = path.relative(distDir, file);
+		const result = legacyStylesheet(await fs.readFile(file, 'utf8'), rel);
+		const legacyFile = file.replace(/\.css$/, `.${contentHash(result.legacy)}.legacy.css`);
+		await emit(legacyFile, result.legacy);
+		legacyCssMap[`/${rel.split(path.sep).join('/')}`] = `/${path.relative(distDir, legacyFile).split(path.sep).join('/')}`;
 		if (result.flexGap) flexGap.push(result.flexGap);
 		warnings.push(...result.warnings);
 		for (const [name, alphas] of result.colorNeeds) {
@@ -107,12 +111,15 @@ export async function emitLegacyWebView(distDir) {
 	}
 	for (const warning of warnings) console.warn(`legacy-webview: ${warning}`);
 
+	// Arcane serves /_app/immutable/* with Cache-Control: immutable (1 year); content-hash every
+	// emitted legacy asset (including *.legacy.css) so in-place app upgrades never run stale cached files.
 	const [polyfills, themeColors] = await Promise.all([
 		bundleIife(`import './runtime/platform.js';`),
-		bundleIife(`import './runtime/theme-colors.js';`, { COLOR_NEEDS: JSON.stringify(colorNeeds) })
+		bundleIife(`import './runtime/theme-colors.js';`, {
+			COLOR_NEEDS: JSON.stringify(colorNeeds),
+			LEGACY_CSS: JSON.stringify(legacyCssMap)
+		})
 	]);
-	// Arcane serves /_app/immutable/* with Cache-Control: immutable (1 year); content-hash every
-	// emitted legacy asset so in-place app upgrades never run stale cached polyfills or CSS.
 	const polyfillsName = `compat-polyfills.${contentHash(polyfills)}.js`;
 	const themeColorsName = `legacy-theme.${contentHash(themeColors)}.js`;
 	await emit(path.join(immutable, polyfillsName), polyfills);
@@ -127,7 +134,7 @@ export async function emitLegacyWebView(distDir) {
 
 	const indexPath = path.join(distDir, 'index.html');
 	const html = rewriteIndexHtml(await fs.readFile(indexPath, 'utf8'), {
-		legacyCss: (url) => url.replace(/\.css$/, '.legacy.css'),
+		legacyCss: (url) => legacyCssMap[url],
 		polyfills: `/_app/immutable/${polyfillsName}`,
 		themeColors: `/_app/immutable/${themeColorsName}`,
 		flexGap: flexGapUrl

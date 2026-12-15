@@ -155,6 +155,10 @@ function lowerSelectors(root, warn) {
 	let strippedFocusVisible = false;
 	root.walkRules((rule) => {
 		if (rule.parent?.type === 'atrule' && rule.parent.name.endsWith('keyframes')) return;
+		// Strip specificity-padding `:not(.does-not-exist)` added by postcss-is-pseudo-class (breaks `:where()` zero-specificity rules).
+		if (rule.selector.includes(':not(.does-not-exist)')) {
+			rule.selector = rule.selector.replace(/:not\(\.does-not-exist\)/g, '');
+		}
 		if (rule.selector.includes(':is(')) {
 			rule.selector = expandResidualIs(rule.selector, warn);
 		}
@@ -175,10 +179,12 @@ function lowerSelectors(root, warn) {
 	});
 
 	// Chromium < 86 lacks :focus-visible and draws a square UA outline on tapped non-input controls.
+	// Prepending `:focus { outline: none }` (0,1,0) defeats the UA outline for every focusable element
+	// while still yielding to later author `:focus` rules (e.g. inputs/textareas/selects).
 	if (strippedFocusVisible) {
 		root.prepend(
 			postcss.rule({
-				selector: "a:focus,button:focus,[role='button']:focus,[tabindex]:not(input):not(select):not(textarea):focus",
+				selector: ':focus',
 				nodes: [postcss.decl({ prop: 'outline', value: 'none' })]
 			})
 		);

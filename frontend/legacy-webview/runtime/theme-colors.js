@@ -15,16 +15,23 @@ HTMLHeadElement.prototype.appendChild = function (node) {
 	if (node && node.tagName === 'LINK' && node.rel === 'stylesheet') {
 		const href = node.href || node.getAttribute('href') || '';
 		if (href.includes('/_app/immutable/') && href.endsWith('.css') && !href.endsWith('.legacy.css')) {
-			const legacyHref = href.replace(/\.css$/, '.legacy.css');
-			const loaded = [...this.querySelectorAll('link[rel="stylesheet"]')].some((link) => link.href === legacyHref);
-			if (loaded) {
-				Promise.resolve().then(() => node.dispatchEvent(new Event('load')));
-				return node;
-			}
-			node.href = legacyHref;
-			const themeStyle = document.getElementById(THEME_STYLE_ID);
-			if (themeStyle && themeStyle.parentNode === this) {
-				return this.insertBefore(node, themeStyle);
+			let pathname = href;
+			try {
+				pathname = new URL(href, location.origin).pathname;
+			} catch {}
+			const legacyPath = LEGACY_CSS[pathname];
+			if (legacyPath) {
+				const legacyHref = new URL(legacyPath, location.origin).href;
+				const loaded = [...this.querySelectorAll('link[rel="stylesheet"]')].some((link) => link.href === legacyHref);
+				if (loaded) {
+					Promise.resolve().then(() => node.dispatchEvent(new Event('load')));
+					return node;
+				}
+				node.href = legacyPath;
+				const themeStyle = document.getElementById(THEME_STYLE_ID);
+				if (themeStyle && themeStyle.parentNode === this) {
+					return this.insertBefore(node, themeStyle);
+				}
 			}
 		}
 	}

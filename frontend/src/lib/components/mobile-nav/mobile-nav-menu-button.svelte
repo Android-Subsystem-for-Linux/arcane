@@ -15,7 +15,7 @@
 <button
 	type="button"
 	class={cn(
-		'bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_6px_16px_-6px_rgba(194,24,91,0.5)] hover:bg-primary/92 focus-visible:ring-2 focus-visible:ring-ring',
+		'bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_6px_16px_-6px_rgba(194,24,91,0.5)] hover:bg-primary/92 outline-none focus-visible:ring-2 focus-visible:ring-ring',
 		'flex-shrink-0 rounded-full transition-all duration-150 ease-out active:scale-94',
 		'flex items-center justify-center',
 		showLabels ? 'size-12 sm:size-13' : 'size-11 sm:size-12'

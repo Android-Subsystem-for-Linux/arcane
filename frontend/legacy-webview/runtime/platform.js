@@ -1,9 +1,32 @@
-// Lightweight JS stdlib + Web Platform polyfills for Chromium 74-124 (Android 10+ WebViews).
+// JS stdlib + Web Platform polyfills for Chromium 74-124 (Android 10+ WebViews).
 // Loaded only when the engine lacks modern APIs; Chrome 125+ skips this file completely.
-// Chromium 74 already provides ES Modules, BigInt (and full temporal-polyfill), globalThis,
-// Object.fromEntries, Array.flat/flatMap, String.trimStart/trimEnd/matchAll, queueMicrotask,
-// new EventTarget(), Element.toggleAttribute, CSSStyleSheet.replaceSync, AbortController,
-// ResizeObserver, Intl.PluralRules, Intl.RelativeTimeFormat, and Intl.ListFormat.
+// Standard library features come from core-js; CSS Selectors Level 4 DOM fallback comes from nwsapi.
+
+import 'core-js/actual/aggregate-error';
+import 'core-js/actual/array/at';
+import 'core-js/actual/array/find-last';
+import 'core-js/actual/array/find-last-index';
+import 'core-js/actual/array/to-reversed';
+import 'core-js/actual/array/to-sorted';
+import 'core-js/actual/array/to-spliced';
+import 'core-js/actual/array/with';
+import 'core-js/actual/map/group-by';
+import 'core-js/actual/object/group-by';
+import 'core-js/actual/object/has-own';
+import 'core-js/actual/promise/all-settled';
+import 'core-js/actual/promise/any';
+import 'core-js/actual/promise/with-resolvers';
+import 'core-js/actual/string/at';
+import 'core-js/actual/string/replace-all';
+import 'core-js/actual/structured-clone';
+import 'core-js/actual/typed-array/at';
+import 'core-js/actual/typed-array/find-last';
+import 'core-js/actual/typed-array/find-last-index';
+import 'core-js/actual/typed-array/to-reversed';
+import 'core-js/actual/typed-array/to-sorted';
+import 'core-js/actual/typed-array/with';
+import 'core-js/actual/url/can-parse';
+import nwsapi from 'nwsapi';
 
 const define = (target, name, value) => {
 	if (target && !(name in target)) {
@@ -11,238 +34,7 @@ const define = (target, name, value) => {
 	}
 };
 
-// --- ES2020-ES2024 standard library ---
-
-define(Object, 'hasOwn', (obj, key) => Object.prototype.hasOwnProperty.call(Object(obj), key));
-
-define(Object, 'groupBy', (items, callback) => {
-	const out = Object.create(null);
-	let i = 0;
-	for (const item of items) {
-		const key = callback(item, i++);
-		(out[key] ?? (out[key] = [])).push(item);
-	}
-	return out;
-});
-
-define(Map, 'groupBy', (items, callback) => {
-	const out = new Map();
-	let i = 0;
-	for (const item of items) {
-		const key = callback(item, i++);
-		let list = out.get(key);
-		if (!list) {
-			list = [];
-			out.set(key, list);
-		}
-		list.push(item);
-	}
-	return out;
-});
-
-const atImpl = function (index) {
-	const len = this.length;
-	const k = Math.trunc(Number(index)) || 0;
-	const idx = k < 0 ? len + k : k;
-	return idx < 0 || idx >= len ? undefined : this[idx];
-};
-
-const findLastImpl = function (predicate, thisArg) {
-	for (let i = this.length - 1; i >= 0; i--) {
-		const v = this[i];
-		if (predicate.call(thisArg, v, i, this)) return v;
-	}
-	return undefined;
-};
-
-const findLastIndexImpl = function (predicate, thisArg) {
-	for (let i = this.length - 1; i >= 0; i--) {
-		if (predicate.call(thisArg, this[i], i, this)) return i;
-	}
-	return -1;
-};
-
-define(Array.prototype, 'at', atImpl);
-define(Array.prototype, 'findLast', findLastImpl);
-define(Array.prototype, 'findLastIndex', findLastIndexImpl);
-define(Array.prototype, 'toSorted', function (compareFn) {
-	return Array.from(this).sort(compareFn);
-});
-define(Array.prototype, 'toReversed', function () {
-	return Array.from(this).reverse();
-});
-define(Array.prototype, 'toSpliced', function (start, deleteCount, ...items) {
-	const copy = Array.from(this);
-	if (arguments.length === 0) return copy;
-	if (arguments.length === 1) copy.splice(start);
-	else copy.splice(start, deleteCount, ...items);
-	return copy;
-});
-define(Array.prototype, 'with', function (index, value) {
-	const copy = Array.from(this);
-	const len = copy.length;
-	const k = Math.trunc(Number(index)) || 0;
-	const idx = k < 0 ? len + k : k;
-	if (idx < 0 || idx >= len) throw new RangeError('Invalid index');
-	copy[idx] = value;
-	return copy;
-});
-
-const TypedArrayProto = Object.getPrototypeOf(Uint8Array.prototype);
-if (TypedArrayProto) {
-	define(TypedArrayProto, 'at', atImpl);
-	define(TypedArrayProto, 'findLast', findLastImpl);
-	define(TypedArrayProto, 'findLastIndex', findLastIndexImpl);
-	define(TypedArrayProto, 'toSorted', function (compareFn) {
-		return new this.constructor(this).sort(compareFn);
-	});
-	define(TypedArrayProto, 'toReversed', function () {
-		return new this.constructor(this).reverse();
-	});
-	define(TypedArrayProto, 'with', function (index, value) {
-		const copy = new this.constructor(this);
-		const len = copy.length;
-		const k = Math.trunc(Number(index)) || 0;
-		const idx = k < 0 ? len + k : k;
-		if (idx < 0 || idx >= len) throw new RangeError('Invalid index');
-		copy[idx] = value;
-		return copy;
-	});
-}
-
-define(String.prototype, 'at', atImpl);
-
-define(String.prototype, 'replaceAll', function (search, replace) {
-	const str = String(this);
-	if (search instanceof RegExp) {
-		if (!search.global) throw new TypeError('String.prototype.replaceAll called with a non-global RegExp argument');
-		return str.replace(search, replace);
-	}
-	const needle = String(search);
-	if (needle === '') {
-		const chars = Array.from(str);
-		if (typeof replace === 'function') {
-			let out = String(replace('', 0, str));
-			for (let i = 0; i < chars.length; i++) out += chars[i] + String(replace('', i + 1, str));
-			return out;
-		}
-		return String(replace) + chars.join(String(replace)) + String(replace);
-	}
-	if (typeof replace === 'function') {
-		let out = '';
-		let pos = 0;
-		for (;;) {
-			const idx = str.indexOf(needle, pos);
-			if (idx === -1) return out + str.slice(pos);
-			out += str.slice(pos, idx) + String(replace(needle, idx, str));
-			pos = idx + needle.length;
-		}
-	}
-	return str.split(needle).join(String(replace));
-});
-
-define(Promise, 'allSettled', (iterable) =>
-	Promise.all(
-		Array.from(iterable, (item) =>
-			Promise.resolve(item).then(
-				(value) => ({ status: 'fulfilled', value }),
-				(reason) => ({ status: 'rejected', reason })
-			)
-		)
-	)
-);
-
-if (typeof AggregateError === 'undefined') {
-	window.AggregateError = class AggregateError extends Error {
-		constructor(errors, message = '') {
-			super(message);
-			this.name = 'AggregateError';
-			this.errors = Array.from(errors);
-		}
-	};
-}
-
-define(Promise, 'any', (iterable) => {
-	const items = Array.from(iterable);
-	if (items.length === 0) return Promise.reject(new AggregateError([], 'All promises were rejected'));
-	return new Promise((resolve, reject) => {
-		const errors = new Array(items.length);
-		let rejected = 0;
-		items.forEach((item, i) => {
-			Promise.resolve(item).then(resolve, (err) => {
-				errors[i] = err;
-				if (++rejected === items.length) reject(new AggregateError(errors, 'All promises were rejected'));
-			});
-		});
-	});
-});
-
-define(Promise, 'withResolvers', () => {
-	let resolve;
-	let reject;
-	const promise = new Promise((res, rej) => {
-		resolve = res;
-		reject = rej;
-	});
-	return { promise, resolve, reject };
-});
-
-// --- Web Platform APIs (Chrome 75-124) ---
-
-define(URL, 'canParse', (url, base) => {
-	try {
-		new URL(url, base);
-		return true;
-	} catch {
-		return false;
-	}
-});
-
-if (typeof window.structuredClone !== 'function') {
-	window.structuredClone = (value) => {
-		const seen = new WeakMap();
-		const clone = (v) => {
-			if (v === null || typeof v !== 'object') return v;
-			if (seen.has(v)) return seen.get(v);
-			if (v instanceof Date) return new Date(v.getTime());
-			if (v instanceof RegExp) return new RegExp(v.source, v.flags);
-			if (v instanceof ArrayBuffer) return v.slice(0);
-			if (ArrayBuffer.isView(v)) {
-				const buf = v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength);
-				return new v.constructor(buf);
-			}
-			if (Array.isArray(v)) {
-				const out = [];
-				seen.set(v, out);
-				for (let i = 0; i < v.length; i++) if (i in v) out[i] = clone(v[i]);
-				return out;
-			}
-			if (v instanceof Map) {
-				const out = new Map();
-				seen.set(v, out);
-				v.forEach((val, key) => out.set(clone(key), clone(val)));
-				return out;
-			}
-			if (v instanceof Set) {
-				const out = new Set();
-				seen.set(v, out);
-				v.forEach((val) => out.add(clone(val)));
-				return out;
-			}
-			if (v instanceof Error) {
-				const out = new v.constructor(v.message);
-				out.name = v.name;
-				if (v.stack) out.stack = v.stack;
-				return out;
-			}
-			const out = Object.create(Object.getPrototypeOf(v) === null ? null : Object.prototype);
-			seen.set(v, out);
-			for (const key of Object.keys(v)) out[key] = clone(v[key]);
-			return out;
-		};
-		return clone(value);
-	};
-}
+// --- Browser Web Platform APIs not covered by core-js (Chromium 74-124) ---
 
 if (window.crypto && !crypto.randomUUID) {
 	crypto.randomUUID = () => {
@@ -418,5 +210,39 @@ if (typeof Intl !== 'undefined') {
 		WrappedNumberFormat.prototype = NativeNumberFormat.prototype;
 		WrappedNumberFormat.supportedLocalesOf = NativeNumberFormat.supportedLocalesOf.bind(NativeNumberFormat);
 		Intl.NumberFormat = WrappedNumberFormat;
+	}
+}
+
+// CSS Selectors Level 4 (`:not(a b)`, `:is()`, `:where()`) arrived in Chromium 88;
+// fall back to nwsapi only when the native Blink selector engine rejects a selector with SyntaxError.
+if (typeof Element !== 'undefined' && typeof document !== 'undefined') {
+	let supportsSelectorsL4 = true;
+	try {
+		document.documentElement.matches(':is(:not(a b))');
+	} catch {
+		supportsSelectorsL4 = false;
+	}
+	if (!supportsSelectorsL4) {
+		// Initialize before wrapping Element.prototype.matches so nwsapi captures the untouched native matcher.
+		const nw = nwsapi(window);
+		nw.configure({ LOGERRORS: false });
+		const wrap = (proto, name, fallback) => {
+			const native = proto[name];
+			if (typeof native !== 'function') return;
+			proto[name] = function (selector) {
+				try {
+					return native.call(this, selector);
+				} catch (err) {
+					if (err?.name !== 'SyntaxError') throw err;
+					return fallback(String(selector), this);
+				}
+			};
+		};
+		wrap(Element.prototype, 'matches', (sel, el) => nw.match(sel, el));
+		wrap(Element.prototype, 'closest', (sel, el) => nw.closest(sel, el));
+		for (const proto of [Element.prototype, Document.prototype, DocumentFragment.prototype]) {
+			wrap(proto, 'querySelector', (sel, ctx) => nw.first(sel, ctx));
+			wrap(proto, 'querySelectorAll', (sel, ctx) => nw.select(sel, ctx));
+		}
 	}
 }

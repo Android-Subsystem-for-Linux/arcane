@@ -1,90 +1,29 @@
 // Lowers Tailwind v4 / LightningCSS output for Android 10+ WebViews (Chromium 74-110).
 //
-// Chromium 74 natively supports CSS Variable Fonts, env(safe-area-inset-*), display:contents,
-// CSS Grid `gap`, and `place-items`/`place-content`/`place-self`, so only Chromium 75-110
-// features are lowered here:
-//   - `@layer` cascade ordering and `@property` initial-value fallback unwrapping;
-//   - `:is()`/`:where()` and multi-argument `:not()` selector expansion;
-//   - `oklch()`/`oklab()`/`lab()`/`lch()`/`color()` and `color-mix()` lowering (css-color.mjs);
-//   - individual `translate`/`scale`/`rotate` composition into `transform`;
-//   - logical properties (`inset`, `*-inline*`, `*-block*`, `inline-size`, `block-size`);
-//   - `@container` width queries -> `@media`, `overflow: clip` -> `hidden`, `1lh` -> `1.5em`;
-//   - `dvh`/`svh`/`lvh` -> `vh`, `min()`/`max()`/`clamp()` fallback, `aspect-ratio` fallback;
-//   - flex `gap` emulation in a separate companion sheet loaded only when flex gap is missing (<84).
+// Standard static CSS lowering is delegated to mature PostCSS / LightningCSS plugins:
+//   - `@csstools/postcss-is-pseudo-class` + `postcss-selector-not` for `:is()`/`:where()`/`:not()`;
+//   - `postcss-logical` + `@csstools/postcss-logical-float-and-clear` for logical properties & `inset`;
+//   - `culori` (css-color.mjs) + `lightningcss` for CSS Color 4 (`oklch`/`oklab`/`lab`/`lch`/`color()`) & minification.
+//
+// Only Tailwind v4 / Chromium 74-110 gaps without suitable OSS plugins remain here:
+//   - source-order `@layer` flattening (avoids `:not(#\#)` specificity bombs that break runtime `<style id="arcane-app-theme">`);
+//   - `@property` fallback unwrapping and dynamic `color-mix(var(--x) P%, transparent)` companion variables;
+//   - residual complex-combinator `:is(.dark *)` expansion declined by postcss-is-pseudo-class;
+//   - `:focus-visible` filtering on non-inputs + Chromium < 86 UA `:focus` outline suppression;
+//   - Tailwind individual `translate`/`scale`/`rotate` -> composed `transform`, `@container` -> `@media`,
+//     `overflow: clip` -> `hidden`, `1lh`, `dvh/svh/lvh`, `aspect-ratio: 1`, `min()/max()/clamp()`, and flex `gap`.
 
+import isPseudoClass from '@csstools/postcss-is-pseudo-class';
+import logicalFloatAndClear from '@csstools/postcss-logical-float-and-clear';
 import { transform as lightning } from 'lightningcss';
 import postcss from 'postcss';
+import postcssLogical from 'postcss-logical';
+import selectorNot from 'postcss-selector-not';
 import selectorParser from 'postcss-selector-parser';
 
 import { companionsFor, lowerColorMix, parseColor, rgba } from './css-color.mjs';
 
 const TARGETS = { chrome: 74 << 16 };
-
-const LOGICAL = {
-	'margin-inline-start': ['margin-left'],
-	'margin-inline-end': ['margin-right'],
-	'padding-inline-start': ['padding-left'],
-	'padding-inline-end': ['padding-right'],
-	'inset-inline-start': ['left'],
-	'inset-inline-end': ['right'],
-	'border-inline-start': ['border-left'],
-	'border-inline-end': ['border-right'],
-	'border-inline-start-width': ['border-left-width'],
-	'border-inline-end-width': ['border-right-width'],
-	'border-inline-start-color': ['border-left-color'],
-	'border-inline-end-color': ['border-right-color'],
-	'border-inline-start-style': ['border-left-style'],
-	'border-inline-end-style': ['border-right-style'],
-	'border-start-start-radius': ['border-top-left-radius'],
-	'border-start-end-radius': ['border-top-right-radius'],
-	'border-end-start-radius': ['border-bottom-left-radius'],
-	'border-end-end-radius': ['border-bottom-right-radius'],
-	'scroll-margin-inline-start': ['scroll-margin-left'],
-	'scroll-margin-inline-end': ['scroll-margin-right'],
-	'scroll-padding-inline-start': ['scroll-padding-left'],
-	'scroll-padding-inline-end': ['scroll-padding-right'],
-	'margin-block-start': ['margin-top'],
-	'margin-block-end': ['margin-bottom'],
-	'padding-block-start': ['padding-top'],
-	'padding-block-end': ['padding-bottom'],
-	'inset-block-start': ['top'],
-	'inset-block-end': ['bottom'],
-	'border-block-start': ['border-top'],
-	'border-block-end': ['border-bottom'],
-	'border-block-start-width': ['border-top-width'],
-	'border-block-end-width': ['border-bottom-width'],
-	'border-block-start-color': ['border-top-color'],
-	'border-block-end-color': ['border-bottom-color'],
-	'border-block-start-style': ['border-top-style'],
-	'border-block-end-style': ['border-bottom-style'],
-	'inline-size': ['width'],
-	'block-size': ['height'],
-	'min-inline-size': ['min-width'],
-	'min-block-size': ['min-height'],
-	'max-inline-size': ['max-width'],
-	'max-block-size': ['max-height']
-};
-
-const LOGICAL_PAIRS = {
-	'margin-inline': ['margin-left', 'margin-right'],
-	'padding-inline': ['padding-left', 'padding-right'],
-	'inset-inline': ['left', 'right'],
-	'border-inline': ['border-left', 'border-right'],
-	'border-inline-width': ['border-left-width', 'border-right-width'],
-	'border-inline-color': ['border-left-color', 'border-right-color'],
-	'border-inline-style': ['border-left-style', 'border-right-style'],
-	'scroll-margin-inline': ['scroll-margin-left', 'scroll-margin-right'],
-	'scroll-padding-inline': ['scroll-padding-left', 'scroll-padding-right'],
-	'margin-block': ['margin-top', 'margin-bottom'],
-	'padding-block': ['padding-top', 'padding-bottom'],
-	'inset-block': ['top', 'bottom'],
-	'border-block': ['border-top', 'border-bottom'],
-	'border-block-width': ['border-top-width', 'border-bottom-width'],
-	'border-block-color': ['border-top-color', 'border-bottom-color'],
-	'border-block-style': ['border-top-style', 'border-bottom-style']
-};
-
-const LOGICAL_VALUES = { start: 'left', end: 'right', 'inline-start': 'left', 'inline-end': 'right' };
 
 /** Splits a declaration value on top-level whitespace or a single delimiter regex. */
 function splitTopLevel(value, separator = /\s/) {
@@ -145,95 +84,80 @@ function unwrapPropertyFallback(root) {
 	root.walkAtRules('property', (rule) => rule.remove());
 }
 
-function expandPseudo(root, warn) {
-	for (;;) {
-		let found = null;
-		root.walkPseudos((pseudo) => {
-			if (found || (pseudo.value !== ':is' && pseudo.value !== ':where' && pseudo.value !== ':-webkit-any')) return;
-			if (pseudo.parent?.parent?.type === 'pseudo') return;
-			found = pseudo;
-		});
-		if (!found) return;
-		replaceIs(found.parent, found, warn);
-	}
-}
-
-/** Index range of the compound selector containing `node` inside `selector.nodes`. */
-function compoundBounds(nodes, index) {
-	let start = index;
-	while (start > 0 && nodes[start - 1].type !== 'combinator') start--;
-	let end = index;
-	while (end < nodes.length - 1 && nodes[end + 1].type !== 'combinator') end++;
-	return [start, end];
-}
-
-function replaceIs(selector, pseudo, warn) {
-	const container = pseudo.parent;
-	const root = container.parent;
-	const nodes = container.nodes;
-	const index = nodes.indexOf(pseudo);
-	const [start, end] = compoundBounds(nodes, index);
-	const before = nodes.slice(0, start);
-	const head = nodes.slice(start, index);
-	const tail = nodes.slice(index + 1, end + 1);
-	const after = nodes.slice(end + 1);
-	const results = [];
-	for (const inner of pseudo.nodes) {
-		const innerNodes = inner.nodes;
-		const lastComb = innerNodes.findLastIndex((n) => n.type === 'combinator');
-		const prefix = innerNodes.slice(0, lastComb + 1);
-		const target = innerNodes.slice(lastComb + 1);
-		const outerHasSubject = head.length + tail.length > 0;
-		const merged = compound([...head, ...target.filter((n) => !(n.type === 'universal' && outerHasSubject)), ...tail]);
-		const out = selectorParser.selector({ value: '' });
-		const push = (list) => list.forEach((n) => out.append(n.clone()));
-		const innerComb = prefix[prefix.length - 1]?.value.trim();
-		const outerComb = before[before.length - 1]?.value.trim();
-		const prefixHead = prefix.slice(0, -1);
-		if (prefix.length === 0 || before.length === 0) {
-			push(prefix);
-			push(before);
-		} else if (innerComb === '') {
-			push(prefixHead);
-			out.append(selectorParser.combinator({ value: ' ' }));
-			push(before);
-		} else if (innerComb === outerComb && !prefixHead.some((n) => n.type === 'combinator')) {
-			const [s] = compoundBounds(before, before.length - 2);
-			push(before.slice(0, s));
-			push(compound([...before.slice(s, -1), ...prefixHead]));
-			push(before.slice(-1));
-		} else {
-			if (outerComb !== '') warn(`approximated ${selector.toString()}`);
-			push(before);
-			push(prefix);
+/**
+ * Expands residual complex-combinator `:is()` (e.g. `.foo svg:is(.dark *)`) that
+ * `@csstools/postcss-is-pseudo-class` declines to lower because Chromium < 88 drops any rule containing `:is()`.
+ */
+function expandResidualIs(selector, warn) {
+	return selectorParser((sel) => {
+		for (;;) {
+			let found = null;
+			sel.walkPseudos((pseudo) => {
+				if (!found && pseudo.value === ':is' && pseudo.parent?.parent?.type !== 'pseudo') found = pseudo;
+			});
+			if (!found) return;
+			const container = found.parent;
+			const nodes = container.nodes;
+			const idx = nodes.indexOf(found);
+			let start = idx;
+			while (start > 0 && nodes[start - 1].type !== 'combinator') start--;
+			let end = idx;
+			while (end < nodes.length - 1 && nodes[end + 1].type !== 'combinator') end++;
+			const before = nodes.slice(0, start);
+			const head = nodes.slice(start, idx);
+			const tail = nodes.slice(idx + 1, end + 1);
+			const after = nodes.slice(end + 1);
+			const results = [];
+			for (const inner of found.nodes) {
+				const lastComb = inner.nodes.findLastIndex((n) => n.type === 'combinator');
+				const prefix = inner.nodes.slice(0, lastComb + 1);
+				const target = inner.nodes.slice(lastComb + 1).filter((n) => !(n.type === 'universal' && head.length + tail.length > 0));
+				const out = selectorParser.selector({ value: '' });
+				const push = (list) => list.forEach((n) => out.append(n.clone()));
+				if (prefix.length && before.length && prefix[prefix.length - 1]?.value.trim() === '') {
+					push(prefix.slice(0, -1));
+					out.append(selectorParser.combinator({ value: ' ' }));
+					push(before);
+				} else {
+					if (prefix.length && before.length) warn(`approximated ${container.toString()}`);
+					push(before);
+					push(prefix);
+				}
+				push([...head, ...target, ...tail]);
+				push(after);
+				results.push(out);
+			}
+			const at = sel.nodes.indexOf(container);
+			sel.nodes.splice(at, 1, ...results);
+			results.forEach((r) => (r.parent = sel));
 		}
-		push(merged);
-		push(after);
-		results.push(out);
-	}
-	const at = root.nodes.indexOf(container);
-	root.nodes.splice(at, 1, ...results);
-	results.forEach((r) => (r.parent = root));
-}
-
-function compound(nodes) {
-	const types = nodes.filter((n) => n.type === 'tag' || n.type === 'universal');
-	const type = types.find((n) => n.type === 'tag') ?? (nodes.length === types.length ? types[0] : undefined);
-	const simple = nodes.filter((n) => n.type !== 'tag' && n.type !== 'universal');
-	const isElement = (n) => n.type === 'pseudo' && n.value.startsWith('::');
-	return [...(type ? [type] : []), ...simple.filter((n) => !isElement(n)), ...simple.filter(isElement)];
+	}).processSync(selector);
 }
 
 function lowerSelectors(root, warn) {
-	// A selector Chromium 74 cannot parse invalidates its whole rule; strip unsupported selectors.
-	root.walkRules((rule) => {
-		if (!/:has\(|:dir\(rtl\)|\[dir=rtl\]/.test(rule.selector)) return;
-		const kept = rule.selectors.filter((s) => !/:has\(|:dir\(rtl\)|\[dir=rtl\]/.test(s));
-		if (kept.length === 0) rule.remove();
-		else rule.selectors = kept;
-	});
+	// A selector Chromium 74 cannot parse invalidates its whole rule; strip unsupported selectors first.
 	root.walkRules((rule) => {
 		if (rule.parent?.type === 'atrule' && rule.parent.name.endsWith('keyframes')) return;
+		if (/:has\(|:dir\(rtl\)|\[dir=rtl\]/.test(rule.selector)) {
+			const kept = rule.selectors.filter((s) => !/:has\(|:dir\(rtl\)|\[dir=rtl\]/.test(s));
+			if (kept.length === 0) return rule.remove();
+			rule.selectors = kept;
+		}
+		if (/:(?:where|-webkit-any)\(/.test(rule.selector)) {
+			rule.selector = rule.selector.replace(/:(?:where|-webkit-any)\(/g, ':is(');
+		}
+	});
+
+	postcss([isPseudoClass({ preserve: false, onComplexSelector: 'ignore' }), selectorNot()]).process(root, {
+		from: undefined
+	}).root;
+
+	let strippedFocusVisible = false;
+	root.walkRules((rule) => {
+		if (rule.parent?.type === 'atrule' && rule.parent.name.endsWith('keyframes')) return;
+		if (rule.selector.includes(':is(')) {
+			rule.selector = expandResidualIs(rule.selector, warn);
+		}
 		if (rule.selector.includes(':focus-visible')) {
 			const kept = [];
 			for (const s of rule.selectors) {
@@ -241,34 +165,27 @@ function lowerSelectors(root, warn) {
 					kept.push(s);
 				} else if (/(?:^|[\s>+~])(input|textarea|select)\b|\[contenteditable|\[data-slot=input/.test(s)) {
 					kept.push(s.replace(/:focus-visible/g, ':focus'));
+				} else {
+					strippedFocusVisible = true;
 				}
 			}
 			if (kept.length === 0) return rule.remove();
 			rule.selectors = kept;
 		}
-		if (!/:(is|where|-webkit-any|not)\(/.test(rule.selector)) return;
-		rule.selector = selectorParser((sel) => {
-			sel.walkPseudos((pseudo) => {
-				if (pseudo.value !== ':not') return;
-				for (const inner of [...pseudo.nodes]) {
-					const only = inner.nodes.length === 1 ? inner.nodes[0] : null;
-					if (only?.type === 'pseudo' && (only.value === ':is' || only.value === ':where')) {
-						inner.replaceWith(...only.nodes.map((n) => n.clone()));
-					}
-				}
-			});
-			expandPseudo(sel, warn);
-			// :not() takes a single simple selector before Chromium 88.
-			sel.walkPseudos((pseudo) => {
-				if (pseudo.value !== ':not' || pseudo.nodes.length < 2) return;
-				const parts = pseudo.nodes.map((n) => selectorParser.pseudo({ value: ':not', nodes: [n.clone()] }));
-				pseudo.replaceWith(...parts);
-			});
-		}).processSync(rule.selector);
 	});
+
+	// Chromium < 86 lacks :focus-visible and draws a square UA outline on tapped non-input controls.
+	if (strippedFocusVisible) {
+		root.prepend(
+			postcss.rule({
+				selector: "a:focus,button:focus,[role='button']:focus,[tabindex]:not(input):not(select):not(textarea):focus",
+				nodes: [postcss.decl({ prop: 'outline', value: 'none' })]
+			})
+		);
+	}
 }
 
-/** Static lab()/lch()/oklch()/oklab()/color() values become sRGB for Chromium 74-110. */
+/** Static lab()/lch()/oklch()/oklab()/color() values become sRGB (including inside custom properties). */
 function lowerColorFunctions(root) {
 	root.walkAtRules('supports', (rule) => {
 		if (/gradient\(in /.test(rule.params)) {
@@ -383,6 +300,11 @@ function lowerIndividualTransforms(root) {
 }
 
 function lowerLogicalAndModernProps(root) {
+	postcss([
+		postcssLogical({ inlineDirection: 'left-to-right', blockDirection: 'top-to-bottom' }),
+		logicalFloatAndClear({ inlineDirection: 'left-to-right' })
+	]).process(root, { from: undefined }).root;
+
 	// Container queries arrived in Chromium 105; map width thresholds to viewport media queries.
 	root.walkAtRules('container', (rule) => {
 		const widthMatch = rule.params.match(/\(\s*(?:min-width\s*:\s*|width\s*>=\s*)([\d.]+[a-z]+)\s*\)/i);
@@ -412,15 +334,6 @@ function lowerLogicalAndModernProps(root) {
 	});
 
 	root.walkDecls((decl) => {
-		if (decl.prop === 'inset') {
-			const [t, r = t, b = t, l = r] = splitTopLevel(decl.value);
-			decl.cloneBefore({ prop: 'top', value: t });
-			decl.cloneBefore({ prop: 'right', value: r });
-			decl.cloneBefore({ prop: 'bottom', value: b });
-			decl.cloneBefore({ prop: 'left', value: l });
-			decl.remove();
-			return;
-		}
 		if ((decl.prop === 'overflow' || decl.prop === 'overflow-x' || decl.prop === 'overflow-y') && decl.value.includes('clip')) {
 			decl.value = decl.value.replace(/\bclip\b/g, 'hidden');
 		}
@@ -429,17 +342,6 @@ function lowerLogicalAndModernProps(root) {
 		}
 		if (/\d(dvh|svh|lvh|dvw|svw|lvw)\b/.test(decl.value)) {
 			decl.value = decl.value.replace(/(\d)[dsl]v([hw])\b/g, '$1v$2');
-		}
-		if (decl.prop in LOGICAL) {
-			decl.prop = LOGICAL[decl.prop][0];
-		} else if (decl.prop in LOGICAL_PAIRS) {
-			const [first, second] = LOGICAL_PAIRS[decl.prop];
-			const [a, b = a] = splitTopLevel(decl.value);
-			decl.cloneBefore({ prop: first, value: a });
-			decl.cloneBefore({ prop: second, value: b });
-			decl.remove();
-		} else if ((decl.prop === 'text-align' || decl.prop === 'float' || decl.prop === 'clear') && decl.value in LOGICAL_VALUES) {
-			decl.value = LOGICAL_VALUES[decl.value];
 		}
 	});
 }

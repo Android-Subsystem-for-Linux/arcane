@@ -5,6 +5,7 @@
 // - Emits lightweight `compat-polyfills.js` for Chromium 74-124;
 // - Rewrites `index.html` with a zero-overhead feature-detecting loader.
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,6 +24,10 @@ async function walk(dir) {
 		entries.map((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]))
 	);
 	return nested.flat();
+}
+
+function contentHash(content) {
+	return createHash('sha256').update(content).digest('base64url').slice(0, 8);
 }
 
 /** Writes `file` with the .gz/.br siblings adapter-static produces. */
@@ -106,16 +111,26 @@ export async function emitLegacyWebView(distDir) {
 		bundleIife(`import './runtime/platform.js';`),
 		bundleIife(`import './runtime/theme-colors.js';`, { COLOR_NEEDS: JSON.stringify(colorNeeds) })
 	]);
-	await emit(path.join(immutable, 'compat-polyfills.js'), polyfills);
-	await emit(path.join(immutable, 'legacy-theme.js'), themeColors);
-	if (flexGap.length) await emit(path.join(immutable, 'assets', 'flex-gap.legacy.css'), flexGap.join('\n'));
+	// Arcane serves /_app/immutable/* with Cache-Control: immutable (1 year); content-hash every
+	// emitted legacy asset so in-place app upgrades never run stale cached polyfills or CSS.
+	const polyfillsName = `compat-polyfills.${contentHash(polyfills)}.js`;
+	const themeColorsName = `legacy-theme.${contentHash(themeColors)}.js`;
+	await emit(path.join(immutable, polyfillsName), polyfills);
+	await emit(path.join(immutable, themeColorsName), themeColors);
+	let flexGapUrl = null;
+	if (flexGap.length) {
+		const flexGapCss = flexGap.join('\n');
+		const flexGapName = `flex-gap.${contentHash(flexGapCss)}.legacy.css`;
+		await emit(path.join(immutable, 'assets', flexGapName), flexGapCss);
+		flexGapUrl = `/_app/immutable/assets/${flexGapName}`;
+	}
 
 	const indexPath = path.join(distDir, 'index.html');
 	const html = rewriteIndexHtml(await fs.readFile(indexPath, 'utf8'), {
 		legacyCss: (url) => url.replace(/\.css$/, '.legacy.css'),
-		polyfills: '/_app/immutable/compat-polyfills.js',
-		themeColors: '/_app/immutable/legacy-theme.js',
-		flexGap: flexGap.length ? '/_app/immutable/assets/flex-gap.legacy.css' : null
+		polyfills: `/_app/immutable/${polyfillsName}`,
+		themeColors: `/_app/immutable/${themeColorsName}`,
+		flexGap: flexGapUrl
 	});
 	await emit(indexPath, html);
 }

@@ -84,6 +84,96 @@ function unwrapPropertyFallback(root) {
 	root.walkAtRules('property', (rule) => rule.remove());
 }
 
+/** Index range of the compound selector containing `index` inside `nodes`. */
+function compoundBounds(nodes, index) {
+	let start = index;
+	while (start > 0 && nodes[start - 1].type !== 'combinator') start--;
+	let end = index;
+	while (end < nodes.length - 1 && nodes[end + 1].type !== 'combinator') end++;
+	return [start, end];
+}
+
+/** Keeps type/universal selectors first and pseudo-elements last when merging compound parts. */
+function compound(nodes) {
+	const clean = nodes.map((n) => {
+		const copy = n.clone();
+		copy.spaces = { before: '', after: '' };
+		return copy;
+	});
+	const types = clean.filter((n) => n.type === 'tag' || n.type === 'universal');
+	const type = types.find((n) => n.type === 'tag') ?? (clean.length === types.length ? types[0] : undefined);
+	const simple = clean.filter((n) => n.type !== 'tag' && n.type !== 'universal');
+	const isPseudoElement = (n) =>
+		n.type === 'pseudo' && (n.value.startsWith('::') || /^:(?:before|after|first-line|first-letter)$/i.test(n.value));
+	return [...(type ? [type] : []), ...simple.filter((n) => !isPseudoElement(n)), ...simple.filter(isPseudoElement)];
+}
+
+/**
+ * Normalizes `:where()`/`:-webkit-any()` to `:is()` and flattens nested `:not(:is(...))` /
+ * `:not(:where(...))` before PostCSS plugins run so `postcss-selector-not` can split them.
+ */
+function prepareSelectors(selector) {
+	return selectorParser((sel) => {
+		let changed = true;
+		while (changed) {
+			changed = false;
+			sel.walkPseudos((pseudo) => {
+				if (pseudo.value === ':where' || pseudo.value === ':-webkit-any') {
+					pseudo.value = ':is';
+					changed = true;
+				}
+				if (pseudo.value !== ':not') return;
+				for (const inner of [...pseudo.nodes]) {
+					const meaningful = inner.nodes.filter((n) => n.type !== 'comment');
+					const only = meaningful.length === 1 ? meaningful[0] : null;
+					if (only?.type === 'pseudo' && (only.value === ':is' || only.value === ':where' || only.value === ':-webkit-any')) {
+						inner.replaceWith(...only.nodes.map((n) => n.clone()));
+						changed = true;
+					}
+				}
+			});
+		}
+	}).processSync(selector);
+}
+
+/**
+ * Removes specificity-padding `:not(.does-not-exist)` / `:not(#does-not-exist)` / `:not(does-not-exist)`
+ * emitted by `@csstools/postcss-is-pseudo-class`, falling back to `*` if a compound becomes empty.
+ */
+function stripSpecificityPadding(selector) {
+	return selectorParser((sel) => {
+		const pads = [];
+		sel.walkPseudos((pseudo) => {
+			if (pseudo.value !== ':not' || pseudo.nodes.length !== 1) return;
+			const inner = pseudo.nodes[0].nodes;
+			if (inner.length !== 1) return;
+			const only = inner[0];
+			if ((only.type === 'class' || only.type === 'id' || only.type === 'tag') && only.value === 'does-not-exist') {
+				pads.push(pseudo);
+			}
+		});
+		for (const pseudo of pads) {
+			const container = pseudo.parent;
+			if (!container) continue;
+			const idx = container.nodes.indexOf(pseudo);
+			if (idx === -1) continue;
+			const [start, end] = compoundBounds(container.nodes, idx);
+			const hasOther = container.nodes.slice(start, end + 1).some((n) => n !== pseudo && n.type !== 'comment');
+			if (!hasOther) {
+				pseudo.replaceWith(selectorParser.universal({ value: '*', spaces: { ...pseudo.spaces } }));
+			} else {
+				if (idx === start && pseudo.spaces.before && idx + 1 <= end) {
+					container.nodes[idx + 1].spaces.before = pseudo.spaces.before + (container.nodes[idx + 1].spaces.before ?? '');
+				}
+				if (idx === end && pseudo.spaces.after && idx - 1 >= start) {
+					container.nodes[idx - 1].spaces.after = (container.nodes[idx - 1].spaces.after ?? '') + pseudo.spaces.after;
+				}
+				pseudo.remove();
+			}
+		}
+	}).processSync(selector);
+}
+
 /**
  * Expands residual complex-combinator `:is()` (e.g. `.foo svg:is(.dark *)`) that
  * `@csstools/postcss-is-pseudo-class` declines to lower because Chromium < 88 drops any rule containing `:is()`.
@@ -93,16 +183,18 @@ function expandResidualIs(selector, warn) {
 		for (;;) {
 			let found = null;
 			sel.walkPseudos((pseudo) => {
-				if (!found && pseudo.value === ':is' && pseudo.parent?.parent?.type !== 'pseudo') found = pseudo;
+				if (found || pseudo.value !== ':is') return;
+				const grandparent = pseudo.parent?.parent;
+				if (grandparent?.type === 'root' || (grandparent?.type === 'pseudo' && grandparent.value === ':not')) {
+					found = pseudo;
+				}
 			});
-			if (!found) return;
+			if (!found) break;
 			const container = found.parent;
+			const parent = container.parent;
 			const nodes = container.nodes;
 			const idx = nodes.indexOf(found);
-			let start = idx;
-			while (start > 0 && nodes[start - 1].type !== 'combinator') start--;
-			let end = idx;
-			while (end < nodes.length - 1 && nodes[end + 1].type !== 'combinator') end++;
+			const [start, end] = compoundBounds(nodes, idx);
 			const before = nodes.slice(0, start);
 			const head = nodes.slice(start, idx);
 			const tail = nodes.slice(idx + 1, end + 1);
@@ -111,26 +203,48 @@ function expandResidualIs(selector, warn) {
 			for (const inner of found.nodes) {
 				const lastComb = inner.nodes.findLastIndex((n) => n.type === 'combinator');
 				const prefix = inner.nodes.slice(0, lastComb + 1);
-				const target = inner.nodes.slice(lastComb + 1).filter((n) => !(n.type === 'universal' && head.length + tail.length > 0));
+				const target = inner.nodes.slice(lastComb + 1);
+				const merged = compound([...head, ...target, ...tail]);
 				const out = selectorParser.selector({ value: '' });
 				const push = (list) => list.forEach((n) => out.append(n.clone()));
-				if (prefix.length && before.length && prefix[prefix.length - 1]?.value.trim() === '') {
-					push(prefix.slice(0, -1));
+				const innerComb = prefix[prefix.length - 1]?.value.trim();
+				const outerComb = before[before.length - 1]?.value.trim();
+				const prefixHead = prefix.slice(0, -1);
+				if (prefix.length === 0 || before.length === 0) {
+					push(prefix);
+					push(before);
+				} else if (innerComb === '') {
+					push(prefixHead);
 					out.append(selectorParser.combinator({ value: ' ' }));
 					push(before);
+				} else if (
+					innerComb === outerComb &&
+					(innerComb === '>' || innerComb === '+') &&
+					before.length >= 2 &&
+					!prefixHead.some((n) => n.type === 'combinator')
+				) {
+					const [s] = compoundBounds(before, before.length - 2);
+					push(before.slice(0, s));
+					push(compound([...before.slice(s, -1), ...prefixHead]));
+					push(before.slice(-1));
 				} else {
-					if (prefix.length && before.length) warn(`approximated ${container.toString()}`);
+					warn(`approximated ${container.toString()}`);
 					push(before);
 					push(prefix);
 				}
-				push([...head, ...target, ...tail]);
+				push(merged);
 				push(after);
 				results.push(out);
 			}
-			const at = sel.nodes.indexOf(container);
-			sel.nodes.splice(at, 1, ...results);
-			results.forEach((r) => (r.parent = sel));
+			const at = parent.nodes.indexOf(container);
+			parent.nodes.splice(at, 1, ...results);
+			results.forEach((r) => (r.parent = parent));
 		}
+		sel.walkPseudos((pseudo) => {
+			if (pseudo.value !== ':not' || pseudo.nodes.length < 2) return;
+			const parts = pseudo.nodes.map((n) => selectorParser.pseudo({ value: ':not', nodes: [n.clone()] }));
+			pseudo.replaceWith(...parts);
+		});
 	}).processSync(selector);
 }
 
@@ -143,8 +257,8 @@ function lowerSelectors(root, warn) {
 			if (kept.length === 0) return rule.remove();
 			rule.selectors = kept;
 		}
-		if (/:(?:where|-webkit-any)\(/.test(rule.selector)) {
-			rule.selector = rule.selector.replace(/:(?:where|-webkit-any)\(/g, ':is(');
+		if (/:(?:where|-webkit-any)\(/.test(rule.selector) || (rule.selector.includes(':not(') && rule.selector.includes(':is('))) {
+			rule.selector = prepareSelectors(rule.selector);
 		}
 	});
 
@@ -155,9 +269,8 @@ function lowerSelectors(root, warn) {
 	let strippedFocusVisible = false;
 	root.walkRules((rule) => {
 		if (rule.parent?.type === 'atrule' && rule.parent.name.endsWith('keyframes')) return;
-		// Strip specificity-padding `:not(.does-not-exist)` added by postcss-is-pseudo-class (breaks `:where()` zero-specificity rules).
-		if (rule.selector.includes(':not(.does-not-exist)')) {
-			rule.selector = rule.selector.replace(/:not\(\.does-not-exist\)/g, '');
+		if (rule.selector.includes('does-not-exist')) {
+			rule.selector = stripSpecificityPadding(rule.selector);
 		}
 		if (rule.selector.includes(':is(')) {
 			rule.selector = expandResidualIs(rule.selector, warn);
@@ -365,29 +478,55 @@ function findComparison(value) {
 	return { fn: match[1], start: match.index, end, args: value.slice(match.index + match[1].length + 1, end) };
 }
 
+function resolveComparisonFallback(value) {
+	let fallback = value;
+	for (let found = findComparison(fallback); found; found = findComparison(fallback)) {
+		const args = splitTopLevel(found.args, /,/).map((a) => a.trim());
+		const relative = (a) => /\d(%|vw|vh)/.test(a);
+		let pick;
+		if (found.fn === 'clamp' && args.length === 3) {
+			pick = !relative(args[1]) ? args[1] : args[0];
+		} else {
+			pick =
+				(found.fn === 'max' && args.find((a) => a.includes('var('))) ||
+				args.find((a) => !relative(a) && !a.includes('var(')) ||
+				args.find((a) => !relative(a)) ||
+				args[0];
+		}
+		const resolved = /^[\d.]+[a-z]*$|^var\(|^calc\(|^env\(/.test(pick) ? pick : `calc(${pick})`;
+		fallback = fallback.slice(0, found.start) + resolved + fallback.slice(found.end + 1);
+	}
+	return fallback;
+}
+
 /**
- * min()/max()/clamp() arrived in Chromium 79. Resolve each to the safest static/var argument
- * for Chromium 74-78 phones (preserving safe-area inset variables for max()).
+ * min()/max()/clamp() arrived in Chromium 79. Emit a static/var fallback before the original
+ * declaration so Chromium 74-78 gets a safe value while Chromium 79-110 keeps native comparison
+ * support. Custom properties parse any token sequence, so their native value is guarded by `@supports`.
  */
 function lowerComparisons(root) {
+	const customNative = new Map();
 	root.walkDecls((decl) => {
-		for (let found = findComparison(decl.value); found; found = findComparison(decl.value)) {
-			const args = splitTopLevel(found.args, /,/).map((a) => a.trim());
-			const relative = (a) => /\d(%|vw|vh)/.test(a);
-			let pick;
-			if (found.fn === 'clamp' && args.length === 3) {
-				pick = !relative(args[1]) ? args[1] : args[0];
-			} else {
-				pick =
-					(found.fn === 'max' && args.find((a) => a.includes('var('))) ||
-					args.find((a) => !relative(a) && !a.includes('var(')) ||
-					args.find((a) => !relative(a)) ||
-					args[0];
-			}
-			const value = /^[\d.]+[a-z]*$|^var\(|^calc\(|^env\(/.test(pick) ? pick : `calc(${pick})`;
-			decl.value = decl.value.slice(0, found.start) + value + decl.value.slice(found.end + 1);
+		const fallback = resolveComparisonFallback(decl.value);
+		if (fallback === decl.value) return;
+		if (decl.prop.startsWith('--') && decl.parent?.type === 'rule') {
+			const list = customNative.get(decl.parent) ?? [];
+			list.push(decl.clone());
+			customNative.set(decl.parent, list);
+			decl.value = fallback;
+		} else {
+			decl.cloneBefore({ value: fallback });
 		}
 	});
+	for (const [rule, nodes] of customNative) {
+		rule.after(
+			postcss.atRule({
+				name: 'supports',
+				params: '(width: min(1px, 2px))',
+				nodes: [postcss.rule({ selector: rule.selector, nodes })]
+			})
+		);
+	}
 }
 
 function childSelectors(rule, suffix) {
@@ -501,6 +640,7 @@ export function legacyStylesheet(css, filename) {
 	lowerLogicalAndModernProps(root);
 	lowerComparisons(root);
 	const gaps = flexGapSheet(root);
+	lowerComparisons(gaps);
 	const legacy = lower(root.toString(), filename);
 	const flexGap = gaps.nodes.length > 1 ? lower(gaps.toString(), filename) : '';
 	return { legacy, flexGap, colorNeeds, warnings };

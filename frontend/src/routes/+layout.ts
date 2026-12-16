@@ -78,13 +78,21 @@ let appliedVersion: VersionInfo | undefined;
 let seededBootstrap: SessionBootstrap | undefined;
 let rootRevalidated = false;
 let rootInvalidatePending = false;
+let rootInvalidateQueued = false;
 
 function scheduleRootInvalidate() {
-	if (rootInvalidatePending) return;
+	if (rootInvalidatePending) {
+		rootInvalidateQueued = true;
+		return;
+	}
 	rootInvalidatePending = true;
 	rootRevalidated = true;
 	void invalidate(ROOT_DEPENDENCY).finally(() => {
 		rootInvalidatePending = false;
+		if (rootInvalidateQueued) {
+			rootInvalidateQueued = false;
+			scheduleRootInvalidate();
+		}
 	});
 }
 

@@ -183,7 +183,7 @@ func (s *Service) startPatch(
 	}
 	imageRef := cmp.Or(existing.OriginalRef, imageInspect.RepoTags[0])
 	// Never pulled or pushed: BuildKit cannot fetch the image to patch it.
-	if len(imageInspect.RepoDigests) == 0 || imageref.IsLocalImageForAPIVersion(imageInspect.InspectResponse, apiVersion) {
+	if len(imageInspect.RepoDigests) == 0 || imageref.IsLocalImageRefForAPIVersion(imageInspect.InspectResponse, imageRef, apiVersion) {
 		return nil, nil, common.ErrImageLocalOnly
 	}
 
@@ -773,7 +773,13 @@ func (s *Service) ListPatchTargets(ctx context.Context, envID string, params pag
 				}
 				return res, callErr
 			})
-			localOnly[i] = inspectErr == nil && imageref.IsLocalImageForAPIVersion(inspect.InspectResponse, apiVersion)
+			if inspectErr == nil {
+				imageRef := scans[i].ImageName
+				if len(inspect.RepoTags) > 0 {
+					imageRef = cmp.Or(inspect.RepoTags[0], imageRef)
+				}
+				localOnly[i] = imageref.IsLocalImageRefForAPIVersion(inspect.InspectResponse, imageRef, apiVersion)
+			}
 			return nil
 		})
 	}

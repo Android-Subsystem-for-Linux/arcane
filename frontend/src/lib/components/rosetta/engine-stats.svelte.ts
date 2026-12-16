@@ -19,18 +19,30 @@ export class EngineStats {
 	connect(): () => void {
 		const envId =
 			environmentStore.shown[0]?.id ?? environmentStore.getLocalEnvironment()?.id ?? environmentStore.available[0]?.id ?? '0';
+		let active = true;
 		const ws = createStatsWebSocket({
 			getEnvId: () => envId,
-			onOpen: () => (this.#connected = true),
+			onOpen: () => {
+				if (active) this.#connected = true;
+			},
 			onMessage: (next) => {
+				if (!active) return;
 				this.#connected = true;
 				this.stats = next;
 			},
-			onError: () => (this.#connected = false),
-			onClose: () => (this.#connected = false)
+			onError: () => {
+				if (active) this.#connected = false;
+			},
+			onClose: () => {
+				if (active) this.#connected = false;
+			}
 		});
 		void ws.connect();
-		return () => ws.close();
+		return () => {
+			active = false;
+			this.#connected = false;
+			ws.close();
+		};
 	}
 }
 

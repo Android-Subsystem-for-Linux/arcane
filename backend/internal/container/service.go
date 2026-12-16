@@ -528,18 +528,43 @@ func (s *ContainerService) StartContainer(ctx context.Context, containerID strin
 	})
 }
 
+func isSelfContainerID(containerID, currentContainerID string) bool {
+	current := strings.TrimSpace(currentContainerID)
+	target := strings.TrimSpace(containerID)
+	if current == "" || target == "" {
+		return false
+	}
+	return strings.HasPrefix(target, current) || (len(target) >= 12 && strings.HasPrefix(current, target))
+}
+
 func (s *ContainerService) guardSelfContainerLifecycle(ctx context.Context, containerID, action string) error {
+	currentContainerID, currentContainerErr := selfcontainer.CurrentContainerID()
+	if currentContainerErr == nil && isSelfContainerID(containerID, currentContainerID) {
+		return common.Classify(common.ErrValidation, fmt.Errorf("cannot %s the active dashboard container", action))
+	}
 	containerJSON, err := s.dockerService.Call(ctx, dockerInternal.TimeoutContainer, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ContainerInspectResult, error) {
 		return compat.ContainerInspectWithCompatibility(ctx, dockerClient, containerID, mobyClient.ContainerInspectOptions{})
 	})
 	if err != nil {
-		return nil
+		if errdefs.IsNotFound(err) {
+			return nil
+		}
+		return fmt.Errorf("failed to inspect container before %s: %w", action, err)
 	}
-	return s.guardSelfContainerInspect(containerJSON.Container, action)
+	return s.guardSelfContainerInspectWithCurrent(containerJSON.Container, currentContainerID, currentContainerErr, action)
 }
 
 func (s *ContainerService) guardSelfContainerInspect(containerInfo mobyContainer.InspectResponse, action string) error {
 	currentContainerID, currentContainerErr := selfcontainer.CurrentContainerID()
+	return s.guardSelfContainerInspectWithCurrent(containerInfo, currentContainerID, currentContainerErr, action)
+}
+
+func (s *ContainerService) guardSelfContainerInspectWithCurrent(
+	containerInfo mobyContainer.InspectResponse,
+	currentContainerID string,
+	currentContainerErr error,
+	action string,
+) error {
 	if labels.ShouldDisableArcaneServerRedeploy(labels.RedeployCheck{
 		CurrentErr:         currentContainerErr,
 		Labels:             kit.FromPtr(containerInfo.Config).Labels,

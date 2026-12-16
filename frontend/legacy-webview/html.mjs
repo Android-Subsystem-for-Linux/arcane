@@ -42,6 +42,7 @@ export function rewriteIndexHtml(html, { legacyCss, polyfills, themeColors, flex
 					var el = document.createElement('script');
 					el.src = src;
 					el.onload = done;
+					el.onerror = done;
 					head.appendChild(el);
 				}
 				function bootApp() {

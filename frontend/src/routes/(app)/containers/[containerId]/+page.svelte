@@ -463,6 +463,7 @@
 			return;
 		}
 		let cancelled = false;
+		let timer: ReturnType<typeof setTimeout> | null = null;
 		const id = container.id;
 		const poll = async () => {
 			try {
@@ -470,13 +471,19 @@
 				if (!cancelled) rosettaDisplayState = st;
 			} catch {
 				if (!cancelled) rosettaDisplayState = null;
+			} finally {
+				if (!cancelled) {
+					timer = setTimeout(() => {
+						timer = null;
+						void poll();
+					}, 3000);
+				}
 			}
 		};
 		void poll();
-		const timer = setInterval(() => void poll(), 3000);
 		return () => {
 			cancelled = true;
-			clearInterval(timer);
+			if (timer !== null) clearTimeout(timer);
 		};
 	});
 

@@ -1,0 +1,8 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "runstate",
+    srcs = ["state.go"],
+    importpath = "getarcane.dev/cli/v3/internal/runstate",
+    visibility = ["//cli:__subpackages__"],
+)

@@ -1,0 +1,29 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "apikey",
+    srcs = [
+        "handler.go",
+        "model.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/apikey",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/middleware",
+        "//backend/internal/role",
+        "//backend/internal/user",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/pagination",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//cache",
+        "@app_getarcane_kit//normalization",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

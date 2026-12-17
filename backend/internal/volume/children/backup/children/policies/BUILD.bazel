@@ -1,0 +1,33 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "policies",
+    srcs = [
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/volume/children/backup/children/policies",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/activity",
+        "//backend/internal/backup",
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/docker",
+        "//backend/internal/environment",
+        "//backend/internal/middleware",
+        "//backend/internal/s3",
+        "//backend/internal/scheduler/entityjobs",
+        "//backend/internal/scheduler/flow",
+        "//backend/internal/scheduler/jobcontext",
+        "//backend/internal/scheduler/runs",
+        "//backend/internal/settings",
+        "//backend/pkg/activity",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//types",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_italypaleale_francis//builtin/workflow",
+    ],
+)

@@ -1,0 +1,30 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "sync",
+    srcs = [
+        "helpers.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/gitops/children/sync",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/event",
+        "//backend/internal/gitrepo",
+        "//backend/internal/project",
+        "//backend/internal/scheduler/jobcontext",
+        "//backend/internal/swarm",
+        "//backend/pkg/projects",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//fs",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_acfs//types",
+        "@com_github_go_git_go_git_v5//:go-git",
+        "@com_github_go_git_go_git_v5//plumbing",
+        "@com_github_go_git_go_git_v5//plumbing/transport",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

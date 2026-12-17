@@ -1,0 +1,30 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "cli",
+    srcs = [
+        "config_schema.go",
+        "health.go",
+        "openapi.go",
+        "permissions.go",
+        "root.go",
+        "version.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/cli",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/api",
+        "//backend/cli/admin",
+        "//backend/cli/recovery",
+        "//backend/cli/upgrade",
+        "//backend/internal/bootstrap",
+        "//backend/internal/config",
+        "//backend/internal/config/schema",
+        "//backend/pkg/authz",
+        "//cli/pkg/generate",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//fs/atomic",
+        "@app_getarcane_kit//signals",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)

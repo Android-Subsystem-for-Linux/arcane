@@ -1,0 +1,33 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "database",
+    srcs = [
+        "database.go",
+        "model.go",
+        "readpool.go",
+        "stmtcache.go",
+        "tracing.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/database",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/database/migrations",
+        "//backend/pkg/logging",
+        "//backend/pkg/sqlite",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@com_github_hashicorp_golang_lru_v2//:golang-lru",
+        "@com_github_libtnb_sqlite//:sqlite",
+        "@com_github_pressly_goose_v3//:goose",
+        "@com_github_pressly_goose_v3//lock",
+        "@io_gorm_driver_postgres//:postgres",
+        "@io_gorm_gorm//:gorm",
+        "@io_gorm_gorm//logger",
+        "@io_gorm_plugin_opentelemetry//metrics",
+        "@io_opentelemetry_go_otel//:otel",
+        "@io_opentelemetry_go_otel//attribute",
+        "@io_opentelemetry_go_otel_metric//:metric",
+        "@io_opentelemetry_go_otel_trace//:trace",
+    ],
+)

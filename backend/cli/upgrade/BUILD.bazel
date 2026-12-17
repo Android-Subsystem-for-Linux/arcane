@@ -1,0 +1,30 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "upgrade",
+    srcs = [
+        "doc.go",
+        "logfile.go",
+        "upgrade.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/cli/upgrade",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/internal/config",
+        "//backend/internal/config/schema",
+        "//backend/pkg/imageref",
+        "//backend/pkg/projects",
+        "//backend/pkg/selfcontainer",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//fs/atomic",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_docker//:docker",
+        "@app_getarcane_kit_docker//compat",
+        "@app_getarcane_kit_sys_cgroup//:cgroup",
+        "@app_getarcane_kit_updater//labels",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/network",
+        "@com_github_moby_moby_client//:client",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)

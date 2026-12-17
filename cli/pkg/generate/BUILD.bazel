@@ -1,0 +1,19 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "generate",
+    srcs = [
+        "api_key.go",
+        "certs.go",
+        "generate.go",
+        "secret.go",
+    ],
+    importpath = "getarcane.dev/cli/v3/pkg/generate",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//fs/atomic",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)

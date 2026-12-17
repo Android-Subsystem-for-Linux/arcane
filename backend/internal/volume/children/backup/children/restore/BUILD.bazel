@@ -1,0 +1,37 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "restore",
+    srcs = [
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/volume/children/backup/children/restore",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/activity",
+        "//backend/internal/backup",
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/docker",
+        "//backend/internal/event",
+        "//backend/internal/middleware",
+        "//backend/internal/scheduler/runs",
+        "//backend/internal/upload",
+        "//backend/pkg/activity",
+        "//backend/pkg/authz",
+        "//backend/pkg/backupbrowser",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/projects",
+        "//backend/pkg/volumes",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//concurrency",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/mount",
+        "@com_github_moby_moby_client//:client",
+    ],
+)

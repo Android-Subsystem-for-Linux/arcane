@@ -1,0 +1,32 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "startup",
+    srcs = [
+        "agent.go",
+        "dockerhost.go",
+        "runtime_identity.go",
+        "runtime_identity_int_32bit.go",
+        "runtime_identity_int_64bit.go",
+        "runtime_identity_linux.go",
+        "runtime_identity_nonlinux.go",
+        "startup.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/startup",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/buildables",
+        "//backend/pkg/agent",
+        "//backend/pkg/httpx",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//fs",
+        "@app_getarcane_kit//sys/crypto",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_acfs//types",
+        "@app_getarcane_kit_sys_cgroup//:cgroup",
+        "@com_github_cenkalti_backoff_v5//:backoff",
+        "@com_github_distribution_reference//:reference",
+        "@com_github_samber_mo//:mo",
+    ],
+)

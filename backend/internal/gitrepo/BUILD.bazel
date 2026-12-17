@@ -1,0 +1,35 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "gitrepo",
+    srcs = [
+        "handler.go",
+        "model.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/gitrepo",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/event",
+        "//backend/internal/middleware",
+        "//backend/internal/settings",
+        "//backend/pkg/authz",
+        "//backend/pkg/gitutil",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/pagination",
+        "//backend/pkg/sqlite",
+        "//backend/pkg/timeouts",
+        "//backend/pkg/update",
+        "//backend/pkg/validation",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//normalization",
+        "@app_getarcane_kit//sys/crypto",
+        "@app_getarcane_kit_builds//pkg/contextsource",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_samber_mo//:mo",
+    ],
+)

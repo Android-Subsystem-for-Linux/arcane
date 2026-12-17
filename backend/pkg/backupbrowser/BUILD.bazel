@@ -1,0 +1,13 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "backupbrowser",
+    srcs = ["browser.go"],
+    importpath = "getarcane.dev/arcane/v3/pkg/backupbrowser",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/pkg/pagination",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+    ],
+)

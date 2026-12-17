@@ -21,6 +21,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { IsMobile } from '#lib/hooks/is-mobile.svelte.js';
 	import { AlertIcon, EyeOnIcon } from '#lib/icons/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { NetworkTopologyEdge } from '#lib/types/network.js';
@@ -46,6 +47,7 @@
 	}
 
 	let isReady = $state(false);
+	const isMobile = new IsMobile({ honorLayoutMode: false });
 
 	onMount(() => {
 		isReady = true;
@@ -282,7 +284,12 @@
 		return [header, ...details].join('\n');
 	}
 
-	function buildDiagramLayout(networks: TopologyNode[], edges: NetworkTopologyEdge[], containers: TopologyNode[]): DiagramLayout {
+	function buildDiagramLayout(
+		networks: TopologyNode[],
+		edges: NetworkTopologyEdge[],
+		containers: TopologyNode[],
+		vertical: boolean
+	): DiagramLayout {
 		const networkPositions: Record<string, XYPosition> = {};
 		const containerPositions: Record<string, XYPosition> = {};
 		const sourcesByContainer = containerSourceMap(edges);
@@ -309,6 +316,21 @@
 
 		for (const groupedContainers of Object.values(containersByPrimaryNetwork)) {
 			groupedContainers.sort((left, right) => left.name.localeCompare(right.name));
+		}
+
+		if (vertical) {
+			let currentTop = 24;
+			for (const network of networks) {
+				const groupedContainers = containersByPrimaryNetwork[network.id] ?? [];
+				networkPositions[network.id] = { x: 24, y: currentTop };
+				currentTop += 108;
+				for (const container of groupedContainers) {
+					containerPositions[container.id] = { x: 56, y: currentTop };
+					currentTop += 116;
+				}
+				currentTop += 44;
+			}
+			return { networkPositions, containerPositions };
 		}
 
 		const maxGroupSize = Math.max(...Object.values(containersByPrimaryNetwork).map((group) => group.length), 1);
@@ -350,10 +372,13 @@
 	}
 
 	const diagramNodes = $derived.by<Node<DiagramNodeData>[]>(() => {
+		const vertical = isMobile.current;
 		const networksById = Object.fromEntries(networkNodes.map((node) => [node.id, node]));
 		const sourceOrder = Object.fromEntries(networkNodes.map((node, index) => [node.id, index]));
 		const connectionsByContainer = containerConnections(visibleEdges, networksById, sourceOrder);
-		const layout = buildDiagramLayout(networkNodes, visibleEdges, containerNodes);
+		const layout = buildDiagramLayout(networkNodes, visibleEdges, containerNodes, vertical);
+		const srcPos = vertical ? Position.Bottom : Position.Right;
+		const tgtPos = vertical ? Position.Top : Position.Left;
 
 		const graphNodes: Node<DiagramNodeData>[] = [];
 
@@ -362,14 +387,14 @@
 			graphNodes.push({
 				id: node.id,
 				position: layout.networkPositions[node.id] ?? { x: 40, y: 0 },
-				sourcePosition: Position.Right,
-				targetPosition: Position.Left,
+				sourcePosition: srcPos,
+				targetPosition: tgtPos,
 				type: 'default',
 				class: 'arcane-topology-node arcane-topology-node-network',
 				style: [
-					'width: 280px',
-					'border-radius: 20px',
-					'padding: 18px 20px',
+					vertical ? 'width: 248px' : 'width: 280px',
+					'border-radius: 16px',
+					vertical ? 'padding: 12px 14px' : 'padding: 18px 20px',
 					`border: 1px solid ${palette.border}`,
 					`background: linear-gradient(135deg, ${palette.background}, ${palette.surface})`,
 					`color: ${palette.text}`,
@@ -401,14 +426,14 @@
 					kind: 'container',
 					label: containerLabel(node, connectionsByContainer[node.id] ?? [])
 				},
-				sourcePosition: Position.Right,
-				targetPosition: Position.Left,
+				sourcePosition: srcPos,
+				targetPosition: tgtPos,
 				type: 'default',
 				class: 'arcane-topology-node arcane-topology-node-container',
 				style: [
-					'width: 300px',
-					'border-radius: 20px',
-					'padding: 18px 20px',
+					vertical ? 'width: 260px' : 'width: 300px',
+					'border-radius: 16px',
+					vertical ? 'padding: 12px 14px' : 'padding: 18px 20px',
 					`border: 1px solid ${palette.border}`,
 					`background: linear-gradient(135deg, ${palette.background}, ${palette.surface})`,
 					`color: ${palette.text}`,
@@ -513,7 +538,7 @@
 					edges={diagramEdges}
 					forceColorMode={isDarkMode ? 'dark' : 'light'}
 					fitView
-					minZoom={0.35}
+					minZoom={isMobile.current ? 0.55 : 0.35}
 					maxZoom={1.75}
 					zoomOnScroll
 					zoomOnPinch
@@ -521,18 +546,20 @@
 					nodesDraggable
 					nodesConnectable={false}
 					elementsSelectable
-					attributionPosition="bottom-left"
+					proOptions={{ hideAttribution: true }}
 					class="network-diagram-flow"
 					onnodeclick={handleNodeClick}
 				>
-					<Controls showLock={false} />
-					<MiniMap
-						bgColor={canvasTheme.minimapBackground}
-						maskColor={canvasTheme.minimapMask}
-						maskStrokeColor={canvasTheme.minimapMaskStroke}
-						nodeColor={miniMapColor}
-						nodeStrokeColor={miniMapColor}
-					/>
+					<Controls showLock={false} position={isMobile.current ? 'top-right' : 'bottom-left'} />
+					{#if !isMobile.current}
+						<MiniMap
+							bgColor={canvasTheme.minimapBackground}
+							maskColor={canvasTheme.minimapMask}
+							maskStrokeColor={canvasTheme.minimapMaskStroke}
+							nodeColor={miniMapColor}
+							nodeStrokeColor={miniMapColor}
+						/>
+					{/if}
 					<Background variant={BackgroundVariant.Dots} gap={18} size={1.2} bgColor={canvasTheme.backgroundDots} />
 				</SvelteFlow>
 			</div>
@@ -566,11 +593,18 @@
 		--diagram-edge-label-background: rgba(255, 255, 255, 0.96);
 		--diagram-minimap-border: rgba(148, 163, 184, 0.24);
 		--diagram-minimap-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
-		height: calc(100dvh - 12.5rem);
-		min-height: 36rem;
+		height: calc(100dvh - var(--rosetta-inset-top, 0px) - var(--mobile-floating-nav-offset, 0px) - 10.5rem);
+		min-height: 22rem;
 		background: var(--diagram-shell-background);
 		border-color: var(--diagram-shell-border);
 		box-shadow: var(--diagram-shell-shadow);
+	}
+
+	@media (min-width: 768px) {
+		.network-diagram-shell {
+			height: calc(100dvh - 12.5rem);
+			min-height: 36rem;
+		}
 	}
 
 	:global(.dark) .network-diagram-shell {

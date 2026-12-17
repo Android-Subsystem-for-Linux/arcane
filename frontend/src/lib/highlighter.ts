@@ -87,17 +87,31 @@ function createArcaneTheme(createCssVariablesTheme: typeof import('shiki/core').
 	};
 }
 
-let highlighter: Promise<HighlighterCore> | undefined;
+let highlighter: Promise<HighlighterCore | null> | undefined;
+
+function supportsUnicodeSetsRegex(): boolean {
+	try {
+		new RegExp('', 'v');
+		return true;
+	} catch {
+		return false;
+	}
+}
 
 function getHighlighter() {
-	highlighter ??= Promise.all([import('shiki/core'), import('shiki/engine/javascript')]).then(
-		([{ createCssVariablesTheme, createHighlighterCore }, { createJavaScriptRegexEngine }]) =>
+	if (!supportsUnicodeSetsRegex()) {
+		return Promise.resolve(null);
+	}
+
+	highlighter ??= Promise.all([import('shiki/core'), import('shiki/engine/javascript')])
+		.then(([{ createCssVariablesTheme, createHighlighterCore }, { createJavaScriptRegexEngine }]) =>
 			createHighlighterCore({
 				themes: [createArcaneTheme(createCssVariablesTheme)],
 				langs: [],
 				engine: createJavaScriptRegexEngine({ forgiving: true })
 			})
-	);
+		)
+		.catch(() => null);
 
 	return highlighter;
 }
@@ -176,6 +190,9 @@ export async function loadHighlighter(language: string) {
 	}
 
 	const shiki = await getHighlighter();
+	if (!shiki) {
+		return null;
+	}
 
 	if (lang !== 'ansi' && !shiki.getLoadedLanguages().includes(lang)) {
 		await shiki.loadLanguage(languages[lang]);

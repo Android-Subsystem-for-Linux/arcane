@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	import { cn, type WithElementRef } from '#lib/utils.js';
@@ -9,6 +10,9 @@
 		children,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
+
+	const cardHeader = getContext<{ registerAction: () => () => void } | undefined>('arcane:card-header');
+	$effect.pre(() => cardHeader?.registerAction());
 </script>
 
 <div

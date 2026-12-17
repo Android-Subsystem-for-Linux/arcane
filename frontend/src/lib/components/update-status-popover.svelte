@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	import * as ArcaneTooltip from '#lib/components/arcane-tooltip/index.js';
+	import { IsMobile } from '#lib/hooks/is-mobile.svelte.js';
 	import { cn } from '#lib/utils.js';
 
 	type TooltipSide = 'top' | 'right' | 'bottom' | 'left';
@@ -27,6 +28,9 @@
 		trigger,
 		content
 	}: Props = $props();
+
+	const isMobile = new IsMobile();
+	const effectiveSide = $derived(isMobile.current ? 'bottom' : side);
 </script>
 
 <ArcaneTooltip.Root bind:open {interactive}>
@@ -42,7 +46,7 @@
 		</ArcaneTooltip.Trigger>
 	{/if}
 	<ArcaneTooltip.Content
-		{side}
+		side={effectiveSide}
 		variant="panel"
 		class={cn(
 			contentWidth === 'sm' && 'max-w-55',

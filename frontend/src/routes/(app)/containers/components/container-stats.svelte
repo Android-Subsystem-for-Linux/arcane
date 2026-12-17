@@ -71,6 +71,25 @@
 	const memoryCacheBytes = $derived(stats?.memory_stats?.stats?.file ?? stats?.memory_stats?.stats?.['cache'] ?? 0);
 	const memoryActiveBytes = $derived(stats?.memory_stats?.stats?.active_anon || 0);
 	const memoryInactiveBytes = $derived(stats?.memory_stats?.stats?.inactive_anon || 0);
+	const hasCpuModeBreakdown = $derived(
+		(stats?.cpu_stats?.cpu_usage?.usage_in_usermode ?? 0) > 0 ||
+			(stats?.cpu_stats?.cpu_usage?.usage_in_kernelmode ?? 0) > 0
+	);
+	const hasCpuThrottling = $derived(
+		(stats?.cpu_stats?.throttling_data?.periods ?? 0) > 0 ||
+			(stats?.cpu_stats?.throttling_data?.throttled_periods ?? 0) > 0 ||
+			(stats?.cpu_stats?.throttling_data?.throttled_time ?? 0) > 0
+	);
+	const hasMemoryBreakdown = $derived(
+		memoryCacheBytes > 0 ||
+			memoryActiveBytes > 0 ||
+			memoryInactiveBytes > 0 ||
+			(stats?.memory_stats?.stats?.anon ?? 0) > 0 ||
+			(stats?.memory_stats?.stats?.active_file ?? 0) > 0 ||
+			(stats?.memory_stats?.stats?.inactive_file ?? 0) > 0 ||
+			(stats?.memory_stats?.stats?.pgfault ?? 0) > 0 ||
+			(stats?.memory_stats?.stats?.pgmajfault ?? 0) > 0
+	);
 
 	const hasBlockIo = $derived(!!stats?.blkio_stats?.io_service_bytes_recursive?.length);
 
@@ -83,14 +102,16 @@
 			}
 			items.push({ label: m.containers_process_count(), value });
 		}
-		items.push({
-			label: m.containers_network_received(),
-			value: `${bytes.format(totalNetworkRx)} · ${totalNetworkRxPackets} ${m.containers_stats_packets()}`
-		});
-		items.push({
-			label: m.containers_network_transmitted(),
-			value: `${bytes.format(totalNetworkTx)} · ${totalNetworkTxPackets} ${m.containers_stats_packets()}`
-		});
+		if (networkInterfaces.length > 0 || totalNetworkRx > 0 || totalNetworkTx > 0) {
+			items.push({
+				label: m.containers_network_received(),
+				value: `${bytes.format(totalNetworkRx)} · ${totalNetworkRxPackets} ${m.containers_stats_packets()}`
+			});
+			items.push({
+				label: m.containers_network_transmitted(),
+				value: `${bytes.format(totalNetworkTx)} · ${totalNetworkTxPackets} ${m.containers_stats_packets()}`
+			});
+		}
 		if (hasBlockIo) {
 			items.push({ label: m.containers_block_io_read(), value: bytes.format(blockIoRead) ?? '' });
 			items.push({ label: m.containers_block_io_write(), value: bytes.format(blockIoWrite) ?? '' });
@@ -174,24 +195,28 @@
 						{:else}
 							<span>{m.containers_stats_online_cpus()}: {stats.cpu_stats.online_cpus}</span>
 						{/if}
-						<span>
-							{m.system()}: {((stats.cpu_stats.system_cpu_usage || 0) / 1e9).toFixed(2)}s
-						</span>
+						{#if (stats.cpu_stats.cpu_usage?.total_usage ?? 0) > 0}
+							<span>
+								{m.common_total()}: {((stats.cpu_stats.cpu_usage.total_usage || 0) / 1e9).toFixed(2)}s
+							</span>
+						{/if}
 					</div>
 				{/if}
 			</div>
 			{#if stats.cpu_stats}
 				<div class="grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
 					{@render statRow(m.containers_stats_online_cpus(), String(stats.cpu_stats.online_cpus))}
-					{@render statRow(
-						m.containers_stats_cpu_user_mode(),
-						`${(stats.cpu_stats.cpu_usage.usage_in_usermode / 1000000000).toFixed(2)}s`
-					)}
-					{@render statRow(
-						m.containers_stats_cpu_kernel_mode(),
-						`${(stats.cpu_stats.cpu_usage.usage_in_kernelmode / 1000000000).toFixed(2)}s`
-					)}
-					{#if stats.cpu_stats.throttling_data}
+					{#if hasCpuModeBreakdown}
+						{@render statRow(
+							m.containers_stats_cpu_user_mode(),
+							`${(stats.cpu_stats.cpu_usage.usage_in_usermode / 1000000000).toFixed(2)}s`
+						)}
+						{@render statRow(
+							m.containers_stats_cpu_kernel_mode(),
+							`${(stats.cpu_stats.cpu_usage.usage_in_kernelmode / 1000000000).toFixed(2)}s`
+						)}
+					{/if}
+					{#if hasCpuThrottling && stats.cpu_stats.throttling_data}
 						{@render statRow(
 							m.containers_stats_cpu_throttled_periods(),
 							String(stats.cpu_stats.throttling_data.throttled_periods)
@@ -217,22 +242,24 @@
 				</div>
 				<Progress value={memoryUsagePercent} max={100} class="h-3" tone={getUsageTone(memoryUsagePercent)} />
 			</div>
-			<div class="grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
-				{@render statRow(m.containers_stats_cache(), bytes.format(memoryCacheBytes))}
-				{@render statRow(m.common_active(), bytes.format(memoryActiveBytes))}
-				{@render statRow(m.inactive(), bytes.format(memoryInactiveBytes))}
-				{#if stats.memory_stats?.stats}
-					{@render statRow(m.containers_stats_memory_rss(), bytes.format(stats.memory_stats.stats.anon || 0))}
-					{@render statRow(m.containers_stats_memory_active_file(), bytes.format(stats.memory_stats.stats.active_file || 0))}
-					{@render statRow(m.containers_stats_memory_inactive_file(), bytes.format(stats.memory_stats.stats.inactive_file || 0))}
-					{#if stats.memory_stats.stats.pgfault}
-						{@render statRow(m.containers_stats_memory_page_faults(), stats.memory_stats.stats.pgfault.toLocaleString())}
+			{#if hasMemoryBreakdown}
+				<div class="grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
+					{@render statRow(m.containers_stats_cache(), bytes.format(memoryCacheBytes))}
+					{@render statRow(m.common_active(), bytes.format(memoryActiveBytes))}
+					{@render statRow(m.inactive(), bytes.format(memoryInactiveBytes))}
+					{#if stats.memory_stats?.stats}
+						{@render statRow(m.containers_stats_memory_rss(), bytes.format(stats.memory_stats.stats.anon || 0))}
+						{@render statRow(m.containers_stats_memory_active_file(), bytes.format(stats.memory_stats.stats.active_file || 0))}
+						{@render statRow(m.containers_stats_memory_inactive_file(), bytes.format(stats.memory_stats.stats.inactive_file || 0))}
+						{#if stats.memory_stats.stats.pgfault}
+							{@render statRow(m.containers_stats_memory_page_faults(), stats.memory_stats.stats.pgfault.toLocaleString())}
+						{/if}
+						{#if stats.memory_stats.stats.pgmajfault}
+							{@render statRow(m.containers_stats_memory_major_faults(), stats.memory_stats.stats.pgmajfault.toLocaleString())}
+						{/if}
 					{/if}
-					{#if stats.memory_stats.stats.pgmajfault}
-						{@render statRow(m.containers_stats_memory_major_faults(), stats.memory_stats.stats.pgmajfault.toLocaleString())}
-					{/if}
-				{/if}
-			</div>
+				</div>
+			{/if}
 		</DetailSection>
 
 		{#if networkInterfaces.length > 0}

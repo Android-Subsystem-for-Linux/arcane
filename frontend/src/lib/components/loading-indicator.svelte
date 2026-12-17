@@ -3,25 +3,22 @@
 
 	interface Props {
 		active?: boolean;
-		thickness?: string;
 		class?: string;
 	}
 
-	let { active = false, thickness = 'h-2', class: className = '' }: Props = $props();
+	let { active = false, class: className = '' }: Props = $props();
 </script>
 
+<!-- Sits below the Android status bar; only transform and opacity animate, so the bar never repaints the page behind it. -->
 <div
-	class={`loading pointer-events-none fixed inset-x-0 top-0 z-(--arcane-z-loading) ${thickness} ${className}`}
+	class={`loading pointer-events-none fixed inset-x-0 z-(--arcane-z-loading) h-0.75 overflow-hidden ${className}`}
 	class:active
 	role="progressbar"
 	aria-hidden={!active}
 	aria-busy={active}
 	aria-label={m.common_loading()}
 >
-	<div class="track absolute inset-0"></div>
-	<div class="wave absolute inset-0"></div>
-	<div class="wave absolute inset-0"></div>
-	<div class="wave absolute inset-0"></div>
+	<div class="bar absolute inset-y-0 left-0 w-2/5 rounded-full"></div>
 	{#if active}
 		<span class="sr-only">{m.common_loading()}</span>
 	{/if}
@@ -29,77 +26,52 @@
 
 <style>
 	.loading {
+		top: var(--rosetta-inset-top);
 		opacity: 0;
 		visibility: hidden;
 		transition:
-			opacity 250ms ease-out 100ms,
-			visibility 0s linear 350ms;
+			opacity 200ms ease-out 100ms,
+			visibility 0s linear 300ms;
 	}
 
 	.loading.active {
 		opacity: 1;
 		visibility: visible;
 		transition:
-			opacity 120ms ease-out,
+			opacity 120ms ease-out 150ms,
 			visibility 0s;
 	}
 
-	.track {
-		background: color-mix(in oklab, var(--primary) 18%, transparent);
-		backdrop-filter: blur(6px);
-	}
-
-	.wave {
-		transform-origin: center;
-		transform: scaleX(0);
-		opacity: 0;
-		background: linear-gradient(
-			to right,
-			color-mix(in oklab, var(--primary) 0%, transparent),
-			color-mix(in oklab, var(--primary) 90%, transparent) 8%,
-			color-mix(in oklab, var(--primary) 0%, transparent) 26%,
-			color-mix(in oklab, var(--primary) 0%, transparent) 74%,
-			color-mix(in oklab, var(--primary) 90%, transparent) 92%,
-			color-mix(in oklab, var(--primary) 0%, transparent)
-		);
-		filter: drop-shadow(0 0 6px color-mix(in oklab, var(--primary) 55%, transparent));
-		will-change: transform, opacity;
-		animation: arcane-wave 1.8s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+	.bar {
+		background: linear-gradient(to right, transparent, var(--primary) 30%, var(--primary) 70%, transparent);
+		transform: translateX(-100%);
+		animation: rosetta-progress 1.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 		animation-play-state: paused;
 	}
 
-	.wave:nth-of-type(3) {
-		animation-delay: 0.6s;
-	}
-
-	.wave:nth-of-type(4) {
-		animation-delay: 1.2s;
-	}
-
-	.loading.active .wave {
+	.loading.active .bar {
 		animation-play-state: running;
 	}
 
-	@keyframes arcane-wave {
-		0% {
-			transform: scaleX(0);
-			opacity: 0;
-		}
-		15% {
-			opacity: 1;
-		}
-		70% {
-			opacity: 0.85;
-		}
-		100% {
-			transform: scaleX(1);
-			opacity: 0;
+	@keyframes rosetta-progress {
+		to {
+			transform: translateX(250%);
 		}
 	}
 
+	:global(html.reduce-effects) .bar {
+		animation: none;
+		transform: none;
+		width: 100%;
+		opacity: 0.5;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
-		.wave {
-			animation-duration: 3.6s;
+		.bar {
+			animation: none;
+			transform: none;
+			width: 100%;
+			opacity: 0.5;
 		}
 	}
 </style>

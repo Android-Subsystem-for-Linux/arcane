@@ -241,7 +241,7 @@
 				getValue: (item: Event) => (item.environmentId ? environmentName(item.environmentId) : null),
 				icon: EnvironmentsIcon,
 				iconVariant: 'gray' as const,
-				show: (mobileFieldVisibility['environment'] ?? true) && !!item.environmentId
+				show: (mobileFieldVisibility['environment'] ?? true) && !!item.environmentId && environmentStore.shown.length > 1
 			},
 			{
 				label: m.common_user(),

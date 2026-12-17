@@ -57,7 +57,7 @@
 					<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
 						{#each statCards as card, i (i)}
 							{#if i > 0}
-								<div class="h-4 w-px bg-border/50"></div>
+								<div class="hidden h-4 w-px bg-border/50 sm:block"></div>
 							{/if}
 							<StatCard
 								variant="mini"

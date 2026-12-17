@@ -41,7 +41,7 @@ async function login(page: Page): Promise<string> {
 			continue;
 		}
 		expect(response.ok(), `Login failed: ${response.status()}`).toBe(true);
-		await page.waitForURL('/dashboard');
+		await page.waitForURL('/containers');
 		return password;
 	}
 

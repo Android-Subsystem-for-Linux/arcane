@@ -549,7 +549,7 @@
 									tone="outline-primary"
 									size="icon"
 									icon={ArrowDownIcon}
-									class="size-8 rounded-md"
+									class="size-9"
 									aria-label={m.common_open_menu()}
 								/>
 							{/snippet}

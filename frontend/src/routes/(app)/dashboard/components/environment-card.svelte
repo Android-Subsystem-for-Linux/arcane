@@ -6,6 +6,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { CpuIcon, GpuIcon, MemoryStickIcon, VolumesIcon } from '#lib/icons/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { isRosettaBridgeAvailable } from '#lib/rosetta/bridge.js';
 	import type { SystemStats } from '#lib/types/system.js';
 	import type { DashboardEnvironmentOverview, DashboardLiveStatsStatus } from '#lib/types/ui/dashboard.js';
 	import type { VersionInfo } from '#lib/types/version.js';
@@ -60,9 +61,10 @@
 	} = $props();
 
 	const environment = $derived(overview.environment);
+	const isRosettaLocalHost = $derived(isRosettaBridgeAvailable() && environment.id === '0');
 	const roleBadge = $derived(getRoleBadge(environment));
 	const activity = $derived(getActivityMeta(environment));
-	const versionInfo = $derived(overview.versionInfo ?? (debugUpgrade ? debugVersionInfo : null));
+	const versionInfo = $derived(isRosettaLocalHost ? null : (overview.versionInfo ?? (debugUpgrade ? debugVersionInfo : null)));
 	const newestVersionLabel = $derived(versionInfo?.newestVersion ?? versionInfo?.newestDigest?.slice(0, 12));
 	const cpuMetric = $derived(getCpuMetric(systemStats));
 	const memoryMetric = $derived(getMemoryMetric(systemStats));
@@ -77,7 +79,9 @@
 				<div class="min-w-0 space-y-2">
 					<div class="flex min-w-0 flex-wrap items-center gap-2">
 						<div class="max-w-full min-w-0 text-base font-semibold tracking-tight break-words">{environment.name}</div>
-						<Badge variant={roleBadge.variant} size="sm">{roleBadge.text}</Badge>
+						{#if !isRosettaLocalHost}
+							<Badge variant={roleBadge.variant} size="sm">{roleBadge.text}</Badge>
+						{/if}
 						{#if overview.podCount !== undefined}
 							<Badge variant="purple" size="sm">{m.podman()}</Badge>
 						{/if}

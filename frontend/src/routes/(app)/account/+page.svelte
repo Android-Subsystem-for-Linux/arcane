@@ -17,7 +17,6 @@
 	import userStore from '#lib/stores/user-store.svelte.js';
 	import { GLOBAL_SCOPE } from '#lib/types/role.js';
 	import { avatarUploadLimitBytes, prepareAvatarUploadFile } from '#lib/utils/avatar-upload.js';
-	import { getDefaultProfilePicture } from '#lib/utils/docker.js';
 	import { formatDate, formatRelativeTime } from '#lib/utils/formatting.js';
 	import { changedFields } from '#lib/utils/payload.js';
 	import { tryCatch } from '#lib/utils/try-catch.js';
@@ -94,12 +93,12 @@
 		return `https://www.gravatar.com/avatar/${hash}?s=128&d=404`;
 	}
 
-	async function updateAvatar(email: string | undefined, enabled: boolean) {
+	async function updateAvatar(email: string | undefined, enabled: boolean): Promise<string | null> {
 		if (!enabled || !email) {
-			return getDefaultProfilePicture();
+			return null;
 		}
 		const avatar = await tryCatch(gravatarUrl(email));
-		if (avatar.error !== null) return getDefaultProfilePicture();
+		if (avatar.error !== null) return null;
 		return avatar.data;
 	}
 
@@ -235,16 +234,13 @@
 												{#if avatarSrc}
 													<Avatar.Image src={avatarSrc} alt={currentUser.displayName ?? currentUser.username} />
 												{:else}
-													{#await avatarUrl}
-														<Avatar.Image
-															src={getDefaultProfilePicture()}
-															alt={currentUser.displayName ?? currentUser.username}
-														/>
-													{:then url}
-														<Avatar.Image src={url} alt={currentUser.displayName ?? currentUser.username} />
+													{#await avatarUrl then url}
+														{#if url}
+															<Avatar.Image src={url} alt={currentUser.displayName ?? currentUser.username} />
+														{/if}
 													{/await}
 												{/if}
-												<Avatar.Fallback>
+												<Avatar.Fallback class="bg-primary/12 text-lg font-semibold text-primary">
 													{(currentUser.displayName ?? currentUser.username).charAt(0).toUpperCase()}
 												</Avatar.Fallback>
 											</Avatar.Root>
@@ -329,7 +325,7 @@
 						{/if}
 
 						<div class="space-y-2 border-t border-border/50 pt-5">
-							<h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+							<h3 class="text-sm font-semibold text-foreground">
 								{m.account_roles_and_access()}
 							</h3>
 							{#if currentUser.roleAssignments && currentUser.roleAssignments.length > 0}

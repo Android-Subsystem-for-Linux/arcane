@@ -31,6 +31,7 @@
 		InspectIcon,
 		HealthIcon,
 		LayoutListIcon,
+		MonitorIcon,
 		TagIcon
 	} from '#lib/icons/index.js';
 	import { EditIcon, ProjectsIcon } from '#lib/icons/index.js';
@@ -41,6 +42,13 @@
 	import { projectDetailQuery } from '#lib/query/projects.js';
 	import { projectListForEnvironmentQuery } from '#lib/query/projects.js';
 	import { queryKeys } from '#lib/query/query-keys.js';
+	import {
+		getRosettaDisplayState,
+		isLocalRosettaEnvironment,
+		isRosettaDisplayEnabled,
+		openRosettaDisplay,
+		type RosettaDisplayState
+	} from '#lib/rosetta/bridge.js';
 	import { APIError } from '#lib/services/api-service.js';
 	import { containerService } from '#lib/services/container-service.js';
 	import { projectWorkspaceService } from '#lib/services/project-workspace-service.js';
@@ -442,9 +450,68 @@
 		return '/containers';
 	});
 
+	const hasRosettaDisplay = $derived(
+		isLocalRosettaEnvironment(currentEnvId) &&
+			!!container?.state?.running &&
+			isRosettaDisplayEnabled(container?.labels)
+	);
+	let rosettaDisplayState = $state<RosettaDisplayState | null>(null);
+
+	$effect(() => {
+		if (!hasRosettaDisplay || !container?.id) {
+			rosettaDisplayState = null;
+			return;
+		}
+		let cancelled = false;
+		let timer: ReturnType<typeof setTimeout> | null = null;
+		const id = container.id;
+		const poll = async () => {
+			try {
+				const st = await getRosettaDisplayState(id);
+				if (!cancelled) rosettaDisplayState = st;
+			} catch {
+				if (!cancelled) rosettaDisplayState = null;
+			} finally {
+				if (!cancelled) {
+					timer = setTimeout(() => {
+						timer = null;
+						void poll();
+					}, 3000);
+				}
+			}
+		};
+		void poll();
+		return () => {
+			cancelled = true;
+			if (timer !== null) clearTimeout(timer);
+		};
+	});
+
+	async function handleOpenRosettaDisplay() {
+		if (!container) return;
+		try {
+			await openRosettaDisplay({ containerId: container.id, containerName: containerDisplayName });
+		} catch (error) {
+			toast.error(m.rosetta_display_open_failed(), {
+				description: error instanceof Error ? error.message : String(error)
+			});
+		}
+	}
+
 	const containerExtraActions = $derived.by((): ActionButton[] => {
 		if (!container) return [];
 		const list: ActionButton[] = [];
+		const selfProtected = !!container.redeployDisabled;
+		if (hasRosettaDisplay) {
+			list.push({
+				id: 'rosetta-display',
+				action: 'base',
+				label: m.rosetta_display(),
+				icon: MonitorIcon,
+				group: 'lifecycle',
+				onclick: handleOpenRosettaDisplay
+			});
+		}
 		if (canEditContainer) {
 			list.push({
 				id: 'edit',
@@ -484,7 +551,8 @@
 				label: isContainerPaused ? m.common_unpause() : m.common_pause(),
 				group: 'lifecycle',
 				loading: lifecycleStatus !== '',
-				disabled: isLifecycleActionPending,
+				disabled: isLifecycleActionPending || selfProtected,
+				disabledReason: selfProtected ? m.common_redeploy_disabled_arcane_self() : undefined,
 				onclick: isContainerPaused ? handleUnpauseContainer : handlePauseContainer
 			});
 		}
@@ -528,7 +596,8 @@
 				label: m.common_kill(),
 				group: 'danger',
 				destructive: true,
-				disabled: isLifecycleActionPending,
+				disabled: isLifecycleActionPending || selfProtected,
+				disabledReason: selfProtected ? m.common_redeploy_disabled_arcane_self() : undefined,
 				onclick: () => (killDialogOpen = true)
 			});
 		}
@@ -537,51 +606,55 @@
 </script>
 
 {#snippet containerHeader(container: ContainerDetails)}
-	<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+	<div class="flex min-w-0 items-start gap-3">
 		<IconImage
 			src={containerIconUrl}
 			alt={containerDisplayName}
 			fallback={ContainersIcon}
 			class="size-5"
-			containerClass="size-9"
+			containerClass="mt-0.5 size-9 shrink-0"
 		/>
-		<div class="flex min-w-0 items-center">
-			<EnvironmentDestinationSelect value={currentEnvId} variant="prefix" readonly />
-			<h1
-				class="max-w-40 min-w-0 truncate text-sm font-semibold sm:max-w-56 md:max-w-72 lg:max-w-88"
-				title={containerDisplayName}
-			>
-				{containerDisplayName}
-			</h1>
+		<div class="flex min-w-0 flex-1 flex-col gap-1">
+			<div class="flex min-w-0 items-center gap-1">
+				<EnvironmentDestinationSelect value={currentEnvId} variant="prefix" readonly />
+				<h1
+					class="min-w-0 truncate text-lg font-semibold sm:text-xl"
+					title={containerDisplayName}
+				>
+					{containerDisplayName}
+				</h1>
+			</div>
+			<div class="flex flex-wrap items-center gap-1.5">
+				{#if container?.state}
+					<Badge variant={getStateBadgeVariant(container.state.status)} minWidth="20"
+						>{getContainerStatusLabel(container.state.status)}</Badge
+					>
+				{/if}
+				{#if blockedTitle}
+					<Badge variant="amber" minWidth="20" title={blockedTitle}>{m.blocked()}</Badge>
+				{:else if updateInfo?.hasUpdate}
+					<Badge variant="amber" minWidth="20">{m.sidebar_update_available()}</Badge>
+				{/if}
+				{#if quadletHref}
+					<Badge variant="purple" size="sm" href={quadletHref} title={m.podman_quadlet_update_disabled()}>
+						{m.podman_managed_by_quadlet()}
+					</Badge>
+				{/if}
+				{#if project && composeInfo}
+					<Badge
+						variant="gray"
+						size="sm"
+						href={environmentHref(`/projects/${project.id}`, currentEnvId)}
+						title={m.projects_title()}
+						class="max-w-40"
+					>
+						<span class="block min-w-0 truncate">
+							{composeInfo.projectName}
+						</span>
+					</Badge>
+				{/if}
+			</div>
 		</div>
-		{#if container?.state}
-			<Badge variant={getStateBadgeVariant(container.state.status)} minWidth="20"
-				>{getContainerStatusLabel(container.state.status)}</Badge
-			>
-		{/if}
-		{#if blockedTitle}
-			<Badge variant="amber" minWidth="20" title={blockedTitle}>{m.blocked()}</Badge>
-		{:else if updateInfo?.hasUpdate}
-			<Badge variant="amber" minWidth="20">{m.sidebar_update_available()}</Badge>
-		{/if}
-		{#if quadletHref}
-			<Badge variant="purple" size="sm" href={quadletHref} title={m.podman_quadlet_update_disabled()}>
-				{m.podman_managed_by_quadlet()}
-			</Badge>
-		{/if}
-		{#if project && composeInfo}
-			<Badge
-				variant="gray"
-				size="sm"
-				href={environmentHref(`/projects/${project.id}`, currentEnvId)}
-				title={m.projects_title()}
-				class="max-w-40"
-			>
-				<span class="block min-w-0 truncate">
-					{composeInfo.projectName}
-				</span>
-			</Badge>
-		{/if}
 	</div>
 {/snippet}
 
@@ -605,6 +678,47 @@
 
 {#snippet containerTabs(container: ContainerDetails, activeTab: string)}
 	<Tabs.Content value="overview" class="h-full">
+		{#if hasRosettaDisplay}
+			<div class="mb-4 flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+				<div class="flex min-w-0 flex-1 items-center gap-3">
+					<div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+						<MonitorIcon class="size-5" />
+					</div>
+					<div class="min-w-0 flex-1">
+						<div class="flex flex-wrap items-center gap-2 text-sm font-semibold">
+							<span class="truncate">{m.rosetta_display()}</span>
+							<Badge variant={rosettaDisplayState?.ready ? 'green' : 'secondary'} size="xs">
+								{#if rosettaDisplayState?.ready}
+									{rosettaDisplayState.kmsActive ? m.rosetta_display_active() : m.rosetta_display_ready_idle()}
+								{:else}
+									{m.rosetta_display_starting()}
+								{/if}
+							</Badge>
+						</div>
+						<p class="truncate text-xs text-muted-foreground">
+							{#if rosettaDisplayState && rosettaDisplayState.width > 0}
+								{rosettaDisplayState.width}×{rosettaDisplayState.height} · {Math.round(rosettaDisplayState.refreshMhz / 1000)} Hz
+								{#if rosettaDisplayState.gpuRenderer}
+									· {rosettaDisplayState.gpuRenderer}
+								{/if}
+							{:else if rosettaDisplayState?.gpuRenderer}
+								{rosettaDisplayState.gpuRenderer}
+							{:else}
+								{m.rosetta_display_worker_ready()}
+							{/if}
+						</p>
+					</div>
+				</div>
+				<button
+					type="button"
+					class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+					onclick={handleOpenRosettaDisplay}
+				>
+					<MonitorIcon class="size-4" />
+					<span>{m.rosetta_display_open()}</span>
+				</button>
+			</div>
+		{/if}
 		<ContainerOverview
 			{container}
 			environmentId={currentEnvId}

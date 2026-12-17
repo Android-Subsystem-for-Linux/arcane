@@ -43,7 +43,7 @@
 
 	function mappingTitle(port: PortMapping): string {
 		if (port.isPublished && port.hostPort) {
-			return `${port.hostPort} -> ${port.containerPort}`;
+			return `${port.hostPort} → ${port.containerPort}`;
 		}
 		return `${port.containerPort}/${port.protocol}`;
 	}
@@ -166,6 +166,7 @@
 	bind:requestOptions
 	bind:selectedIds
 	bind:mobileFieldVisibility
+	selectionDisabled={true}
 	{onRetry}
 	{columns}
 	{mobileFields}

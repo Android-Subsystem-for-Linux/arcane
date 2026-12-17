@@ -76,7 +76,7 @@
 	</div>
 {/snippet}
 
-<div class={cn('flex h-full min-h-0 flex-col', className)}>
+<div class={cn('relative flex h-full min-h-0 flex-col', className)}>
 	<Tabs.Root value={selectedTab} class="flex min-h-0 w-full flex-1 flex-col">
 		{#if showFloatingHeader === false}
 			{@render fullHeader()}
@@ -85,7 +85,7 @@
 		{#if floatingHeaderVisible}
 			<!-- A full-width, click-through strip centres the bubble. Positioning the bubble itself at
 			     left-1/2 would cap its shrink-to-fit width at half the viewport. -->
-			<div class="pointer-events-none fixed inset-x-4 top-4 z-(--arcane-z-page-floating) flex justify-center">
+			<div class="pointer-events-none absolute inset-x-4 top-2 z-(--arcane-z-page-floating) flex justify-center">
 				<div
 					class="bubble-shadow-lg pointer-events-auto max-w-full rounded-lg border border-border/50 bg-popover/90 px-4 py-3 backdrop-blur-md supports-backdrop-filter:bg-popover/80"
 				>
@@ -108,7 +108,7 @@
 			{#if showFloatingHeader !== false}
 				{@render fullHeader()}
 			{/if}
-			<div class="flex min-h-0 flex-1 flex-col px-1 py-4 pb-2 sm:px-4">
+			<div class="flex min-h-0 flex-1 flex-col px-1 py-4 pb-(--mobile-floating-nav-offset,1.5rem) sm:px-4 desktop-layout:pb-4">
 				{@render tabContent(selectedTab)}
 			</div>
 		</div>

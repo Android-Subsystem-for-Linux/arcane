@@ -319,7 +319,7 @@
 <TabbedPageLayout tabItems={mainUrlTab.items} selectedTab={mainUrlTab.value} onTabChange={mainUrlTab.select}>
 	{#snippet headerInfo()}
 		<div class="flex flex-col gap-0.5">
-			<h1 class="text-sm font-semibold">{m.builds()}</h1>
+			<h1 class="text-lg font-semibold sm:text-xl">{m.builds()}</h1>
 			<p class="text-xs text-muted-foreground">{m.manual_build_workspace_subtitle()}</p>
 		</div>
 	{/snippet}

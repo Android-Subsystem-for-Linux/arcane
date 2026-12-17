@@ -118,7 +118,7 @@
 			{@render prefixSeparator()}
 		{/if}
 	</div>
-{:else if variant === 'prefix' && currentId}
+{:else if variant === 'prefix' && currentId && permitted.length > 1}
 	<div class="flex min-w-0 items-center gap-2 pr-2 text-sm text-muted-foreground sm:shrink-0" title={environmentName(currentId)}>
 		<span class="inline-flex min-w-0 items-center gap-1.5">
 			{@render environmentGlyph(currentId)}

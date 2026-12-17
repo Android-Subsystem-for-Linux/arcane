@@ -41,6 +41,7 @@ export default defineConfig(({ command }) => ({
 		tailwindcss(),
 		sveltekit({
 			preprocess: vitePreprocess(),
+			serviceWorker: { register: false },
 			adapter: adapter({
 				pages: process.env['BUILD_PATH'] ?? '../backend/frontend/dist',
 				fallback: 'index.html',
@@ -60,10 +61,11 @@ export default defineConfig(({ command }) => ({
 		})
 	]),
 	build: {
-		target: 'es2022',
+		target: 'chrome74',
 		rolldownOptions: {
 			checks: {
-				pluginTimings: false
+				pluginTimings: false,
+				toleratedTransform: false
 			},
 			output: {
 				codeSplitting: {

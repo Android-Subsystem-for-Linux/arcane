@@ -45,7 +45,8 @@ const setUser = async (user: User) => {
 	applyAccentColor(preferences.accentColor ?? 'default');
 	applyFonts({ interface: preferences.interfaceFont, monospace: preferences.monospaceFont, code: preferences.codeFont });
 	applyOledMode(preferences.oledMode ?? false);
-	applyGlassEffects(preferences.glassEffectsEnabled ?? true);
+	// Glass is opt-in: full-screen backdrop blur stalled compositing on phones (measured in Android WebView).
+	applyGlassEffects(preferences.glassEffectsEnabled ?? false);
 	applyInterfaceAnimations(preferences.animationsEnabled ?? true);
 	if (preferences.themeMode) {
 		setMode(preferences.themeMode);
@@ -62,7 +63,7 @@ const clearUser = () => {
 	applyAccentColor('default');
 	applyFonts({});
 	applyOledMode(false);
-	applyGlassEffects(true);
+	applyGlassEffects(false);
 	applyInterfaceAnimations(true);
 	current = null;
 };

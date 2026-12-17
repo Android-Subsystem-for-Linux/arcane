@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { setContext, untrack } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -51,6 +52,19 @@
 		if (compact) return 'compact';
 		return 'icon';
 	});
+	let actionCount = $state(0);
+	setContext('arcane:card-header', {
+		registerAction() {
+			untrack(() => {
+				actionCount += 1;
+			});
+			return () => {
+				untrack(() => {
+					actionCount -= 1;
+				});
+			};
+		}
+	});
 </script>
 
 <div
@@ -59,6 +73,7 @@
 	data-variant={headerVariant}
 	class={cn(
 		'@container/card-header relative grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-6 has-[[data-slot=card-action]]:grid-cols-content-action',
+		actionCount > 0 && 'grid-cols-content-action',
 		icon && 'flex flex-row items-center space-y-0',
 		headerPaddingClasses[headerVariant],
 		divider && 'border-b',

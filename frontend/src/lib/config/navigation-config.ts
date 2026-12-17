@@ -10,7 +10,6 @@ import {
 	NotificationsIcon,
 	DashboardIcon,
 	ProjectsIcon,
-	EnvironmentsIcon,
 	RegistryIcon,
 	ContainersIcon,
 	ImagesIcon,
@@ -38,7 +37,8 @@ import {
 	MonitorIcon,
 	AgentIcon,
 	PaletteIcon,
-	ConnectionIcon
+	ConnectionIcon,
+	RefreshIcon
 } from '#lib/icons/index.js';
 import { m } from '#lib/paraglide/messages.js';
 import { environmentStore } from '#lib/stores/environment.store.svelte.js';
@@ -124,7 +124,7 @@ export const navigationItems: NavigationSections = {
 		{
 			title: m.git_syncs_title(),
 			url: resolve('/(app)/gitops'),
-			icon: GitBranchIcon,
+			icon: RefreshIcon,
 			shortcut: ['mod', 'g'],
 			accessSurfaceId: 'route.gitops',
 			items: [
@@ -162,6 +162,13 @@ export const navigationItems: NavigationSections = {
 			]
 		},
 		{
+			title: m.resource_volumes_cap(),
+			url: resolve('/(app)/volumes'),
+			icon: VolumesIcon,
+			shortcut: ['mod', '8'],
+			accessSurfaceId: 'route.volumes'
+		},
+		{
 			title: m.resource_networks_cap(),
 			url: resolve('/(app)/networks'),
 			icon: NetworksIcon,
@@ -172,17 +179,10 @@ export const navigationItems: NavigationSections = {
 				{
 					title: m.networks_topology_button(),
 					url: resolve('/(app)/networks/topology'),
-					icon: GitBranchIcon,
+					icon: ConnectionIcon,
 					accessSurfaceId: 'route.networks.topology'
 				}
 			]
-		},
-		{
-			title: m.resource_volumes_cap(),
-			url: resolve('/(app)/volumes'),
-			icon: VolumesIcon,
-			shortcut: ['mod', '8'],
-			accessSurfaceId: 'route.volumes'
 		}
 	],
 	swarmItems: [
@@ -217,13 +217,6 @@ export const navigationItems: NavigationSections = {
 		}
 	],
 	adminItems: [
-		{
-			title: m.environments_title(),
-			url: resolve('/(app)/agents'),
-			icon: EnvironmentsIcon,
-			shortcut: ['mod', '3'],
-			accessSurfaceId: 'route.environments'
-		},
 		{
 			title: m.settings(),
 			url: resolve('/(app)/settings'),
@@ -278,6 +271,11 @@ export const navigationItems: NavigationSections = {
 					url: resolve('/(app)/settings/automations'),
 					icon: JobsIcon,
 					accessSurfaceId: 'settings.category.jobschedule'
+				},
+				{
+					title: 'Rosetta',
+					url: resolve('/(app)/settings/rosetta'),
+					icon: MonitorIcon
 				}
 			]
 		},
@@ -429,15 +427,20 @@ export function getSettingsSubpageUrlsInNavOrder(): string[] {
 	return entry?.items?.map((item) => item.url) ?? [];
 }
 
-const defaultMobilePinnedItems: NavigationItem[] = [
-	...navigationItems.overviewItems,
+const defaultMobilePinnedUrls = [
+	resolve('/(app)/containers'),
+	resolve('/(app)/images'),
+	resolve('/(app)/volumes'),
+	resolve('/(app)/projects')
+];
+const primaryMobilePool: NavigationItem[] = [
+	...navigationItems.resourceItems,
 	...navigationItems.deployItems,
-	...navigationItems.resourceItems
-].filter((item) =>
-	[resolve('/(app)/dashboard'), resolve('/(app)/projects'), resolve('/(app)/containers'), resolve('/(app)/images')].includes(
-		item.url
-	)
-);
+	...navigationItems.overviewItems
+];
+const defaultMobilePinnedItems: NavigationItem[] = defaultMobilePinnedUrls
+	.map((url) => primaryMobilePool.find((item) => item.url === url))
+	.filter((item): item is NavigationItem => item !== undefined);
 
 export function getSwarmNavigationItems(swarmEnabled: boolean | undefined): NavigationItem[] {
 	if (environmentStore.shown.length === 0) {
@@ -461,7 +464,7 @@ export function getPodmanNavigationItems(statuses: Record<string, PodmanStatus>)
 	);
 }
 
-export const DEFAULT_LANDING_PAGE = resolve('/(app)/dashboard');
+export const DEFAULT_LANDING_PAGE = resolve('/(app)/containers');
 
 export function getLandingPageNavItems(): NavigationItem[] {
 	return [

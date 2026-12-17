@@ -10,6 +10,7 @@
 	import { ResponsiveDialog } from '#lib/components/ui/responsive-dialog/index.js';
 	import { EyeOnIcon, EyeOffIcon, AlertIcon } from '#lib/icons/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { reportFirstPage } from '#lib/rosetta/bridge.js';
 	import { authService } from '#lib/services/auth-service.js';
 	import { extractApiErrorMessage } from '#lib/utils/api.js';
 	import { passwordRequirements } from '#lib/utils/password-policy.js';
@@ -76,6 +77,7 @@
 	contentClass="sm:max-w-106.25"
 >
 	<form
+		{@attach () => reportFirstPage({ kind: 'prompt' })}
 		onsubmit={(e) => {
 			e.preventDefault();
 			handleSubmit();

@@ -1,0 +1,20 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "kube",
+    srcs = [
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/podman/children/kube",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/podman",
+        "//types",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+    ],
+)

@@ -1,0 +1,12 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "completion",
+    srcs = ["cmd.go"],
+    importpath = "getarcane.dev/cli/v3/pkg/completion",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//cli/internal/cmdutil",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)

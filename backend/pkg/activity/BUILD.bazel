@@ -1,0 +1,20 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "activity",
+    srcs = [
+        "context.go",
+        "handler.go",
+        "requests.go",
+        "writer.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/activity",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/internal/database",
+        "//backend/internal/scheduler/jobcontext",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@com_github_samber_mo//:mo",
+    ],
+)

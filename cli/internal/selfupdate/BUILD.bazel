@@ -1,0 +1,18 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "selfupdate",
+    srcs = ["verify.go"],
+    embedsrcs = ["cosign.pub"],
+    importpath = "getarcane.dev/cli/v3/internal/selfupdate",
+    visibility = ["//cli:__subpackages__"],
+    deps = [
+        "@com_github_sigstore_sigstore//pkg/cryptoutils",
+        "@com_github_sigstore_sigstore//pkg/signature",
+        "@com_github_sigstore_sigstore_go//pkg/bundle",
+        "@com_github_sigstore_sigstore_go//pkg/root",
+        "@com_github_sigstore_sigstore_go//pkg/tuf",
+        "@com_github_sigstore_sigstore_go//pkg/verify",
+        "@com_github_theupdateframework_go_tuf_v2//metadata/fetcher",
+    ],
+)

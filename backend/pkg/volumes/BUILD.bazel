@@ -1,0 +1,29 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "volumes",
+    srcs = [
+        "files.go",
+        "helper.go",
+        "mounts.go",
+        "volume_rename.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/volumes",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/pkg/registry",
+        "//backend/pkg/selfcontainer",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//concurrency",
+        "@app_getarcane_kit_docker//:docker",
+        "@app_getarcane_kit_docker//compat",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_distribution_reference//:reference",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/mount",
+        "@com_github_moby_moby_client//:client",
+        "@com_github_samber_mo//:mo",
+    ],
+)

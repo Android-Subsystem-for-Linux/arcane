@@ -1,0 +1,24 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "images",
+    srcs = [
+        "cmd.go",
+        "extra.go",
+    ],
+    importpath = "getarcane.dev/cli/v3/pkg/images",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//cli/internal/client",
+        "//cli/internal/cmdutil",
+        "//cli/internal/output",
+        "//cli/internal/types",
+        "//cli/pkg/images/updates",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_builds//types",
+        "@com_github_spf13_cobra//:cobra",
+        "@land_charm_log_v2//:log",
+    ],
+)

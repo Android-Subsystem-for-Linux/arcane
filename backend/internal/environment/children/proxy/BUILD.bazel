@@ -1,0 +1,25 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "proxy",
+    srcs = ["service.go"],
+    importpath = "getarcane.dev/arcane/v3/internal/environment/children/proxy",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/gitrepo",
+        "//backend/internal/middleware",
+        "//backend/internal/registry",
+        "//backend/internal/s3",
+        "//backend/internal/settings",
+        "//backend/pkg/activity",
+        "//backend/pkg/agent",
+        "//backend/pkg/timeouts",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//concurrency",
+        "@app_getarcane_kit//sys/crypto",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

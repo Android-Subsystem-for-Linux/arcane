@@ -1,0 +1,11 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "types",
+    srcs = [
+        "config.go",
+        "endpoints.go",
+    ],
+    importpath = "getarcane.dev/cli/v3/internal/types",
+    visibility = ["//cli:__subpackages__"],
+)

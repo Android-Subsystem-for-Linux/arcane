@@ -1,0 +1,17 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "sqlite",
+    srcs = [
+        "db.go",
+        "dsn.go",
+        "sqlite.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/sqlite",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@io_gorm_gorm//:gorm",
+        "@org_golang_x_text//unicode/norm",
+        "@org_modernc_sqlite//:sqlite",
+    ],
+)

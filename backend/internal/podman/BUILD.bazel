@@ -1,0 +1,31 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "podman",
+    srcs = [
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/podman",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/event",
+        "//backend/internal/podman/children/kube",
+        "//backend/internal/podman/children/pods",
+        "//backend/internal/podman/children/quadlets",
+        "//backend/internal/podman/children/secrets",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/httpx",
+        "//backend/pkg/notifications",
+        "//backend/pkg/podman",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_docker//compat",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_samber_mo//:mo",
+    ],
+)

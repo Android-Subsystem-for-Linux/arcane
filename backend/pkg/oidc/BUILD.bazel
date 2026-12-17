@@ -1,0 +1,27 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "oidc",
+    srcs = [
+        "algorithms.go",
+        "claims.go",
+        "errors.go",
+        "keyset.go",
+        "manager.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/oidc",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//cache",
+        "@com_github_coreos_go_oidc_v3//oidc",
+        "@com_github_jwx_go_jwkfetch_v4//:jwkfetch",
+        "@com_github_lestrrat_go_httprc_v3//:httprc",
+        "@com_github_lestrrat_go_jwx_v4//jwa",
+        "@com_github_lestrrat_go_jwx_v4//jwk",
+        "@com_github_lestrrat_go_jwx_v4//jws",
+        "@com_github_lestrrat_go_jwx_v4//jwt",
+        "@com_github_samber_mo//:mo",
+        "@org_golang_x_sync//singleflight",
+    ],
+)

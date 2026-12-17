@@ -1,0 +1,20 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "deployment",
+    srcs = ["service.go"],
+    importpath = "getarcane.dev/arcane/v3/internal/project/children/deployment",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/docker",
+        "//backend/internal/image",
+        "//backend/pkg/projects",
+        "//types",
+        "@app_getarcane_kit//fs",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_builds//types",
+        "@app_getarcane_kit_updater//refs",
+        "@com_github_compose_spec_compose_go_v2//types",
+        "@com_github_docker_compose_v5//pkg/api",
+    ],
+)

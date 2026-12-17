@@ -1,0 +1,12 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "jsonx",
+    srcs = ["jsonx.go"],
+    importpath = "getarcane.dev/arcane/v3/pkg/jsonx",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_labstack_echo_v5//:echo",
+    ],
+)

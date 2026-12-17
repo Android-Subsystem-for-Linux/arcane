@@ -1,0 +1,23 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "ws",
+    srcs = [
+        "accept.go",
+        "bridge.go",
+        "client.go",
+        "diagnostics.go",
+        "hub.go",
+        "metrics.go",
+        "parse.go",
+        "proxy.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/ws",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//types",
+        "@com_github_coder_websocket//:websocket",
+        "@io_opentelemetry_go_otel//attribute",
+        "@io_opentelemetry_go_otel_metric//:metric",
+    ],
+)

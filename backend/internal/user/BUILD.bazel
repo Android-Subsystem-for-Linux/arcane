@@ -1,0 +1,36 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "user",
+    srcs = [
+        "handler.go",
+        "helpers.go",
+        "model.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/user",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/middleware",
+        "//backend/internal/role",
+        "//backend/internal/settings",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/httpx",
+        "//backend/pkg/pagination",
+        "//backend/pkg/sqlite",
+        "//backend/pkg/validation",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//fs",
+        "@app_getarcane_kit//normalization",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@io_gorm_gorm//:gorm",
+        "@io_gorm_gorm//clause",
+        "@org_golang_x_crypto//argon2",
+    ],
+)

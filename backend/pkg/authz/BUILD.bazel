@@ -1,0 +1,23 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "authz",
+    srcs = [
+        "access_policy.go",
+        "catalog.go",
+        "conditions.go",
+        "export.go",
+        "permission_matcher.go",
+        "permission_matcher_huma.go",
+        "permission_set.go",
+        "permissions.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/authz",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_samber_mo//:mo",
+    ],
+)

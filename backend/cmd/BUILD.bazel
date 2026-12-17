@@ -1,0 +1,22 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "cmd_lib",
+    srcs = ["main.go"],
+    importpath = "getarcane.dev/arcane/v3/cmd",
+    visibility = ["//visibility:private"],
+    deps = ["//backend/cli"],
+)
+
+go_binary(
+    name = "arcane",
+    embed = [":cmd_lib"],
+    gc_linkopts = ["-s", "-w"],
+    pure = "on",
+    static = "on",
+    x_defs = {
+        "getarcane.dev/arcane/v3/internal/config.Revision": "{STABLE_ARCANE_REVISION}",
+        "getarcane.dev/arcane/v3/internal/config.Version": "{STABLE_ARCANE_VERSION}",
+    },
+    visibility = ["//visibility:public"],
+)

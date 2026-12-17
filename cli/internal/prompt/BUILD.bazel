@@ -1,0 +1,14 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "prompt",
+    srcs = ["prompt.go"],
+    importpath = "getarcane.dev/cli/v3/internal/prompt",
+    visibility = ["//cli:__subpackages__"],
+    deps = [
+        "//cli/internal/output",
+        "@com_github_charmbracelet_x_term//:term",
+        "@land_charm_bubbles_v2//list",
+        "@land_charm_bubbletea_v2//:bubbletea",
+    ],
+)

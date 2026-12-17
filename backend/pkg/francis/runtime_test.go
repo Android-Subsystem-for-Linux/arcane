@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/italypaleale/francis/actor"
+	"github.com/italypaleale/francis/components"
 	"github.com/stretchr/testify/require"
 )
 
@@ -82,6 +83,56 @@ func testRestartPersistence(t *testing.T, databaseURL string) {
 	require.True(t, state.Time.Equal(restored.Time))
 	require.NoError(t, second.Service().DeleteState(ctx, "test", actorID))
 	require.Error(t, second.RegisterActor("late", nil))
+}
+
+func TestSQLiteHostClearsStaleLocalRegistration(t *testing.T) {
+	databaseURL := "file:" + filepath.ToSlash(filepath.Join(t.TempDir(), "actors.db"))
+	storeURL, err := StoreURL(databaseURL)
+	require.NoError(t, err)
+	port := freePort(t)
+	address := net.JoinHostPort("127.0.0.1", port)
+
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+
+	provider, err := openProvider(ctx, storeURL)
+	require.NoError(t, err)
+	_, err = provider.RegisterHost(ctx, components.RegisterHostReq{Address: address})
+	require.NoError(t, err)
+	require.NoError(t, provider.Close())
+
+	rt, err := New(Config{
+		DatabaseURL:   databaseURL,
+		EncryptionKey: "test-encryption-key",
+		InstanceID:    "test-instance",
+		Port:          port,
+	})
+	require.NoError(t, err)
+	require.NoError(t, rt.Start(ctx, ctx, nil))
+	t.Cleanup(func() { require.NoError(t, rt.Stop(context.WithoutCancel(ctx))) })
+}
+
+func TestSQLiteHostKeepsOtherAddressRegistration(t *testing.T) {
+	databaseURL := "file:" + filepath.ToSlash(filepath.Join(t.TempDir(), "actors.db"))
+	storeURL, err := StoreURL(databaseURL)
+	require.NoError(t, err)
+	otherAddress := net.JoinHostPort("127.0.0.1", freePort(t))
+	localAddress := net.JoinHostPort("127.0.0.1", freePort(t))
+
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+
+	provider, err := openProvider(ctx, storeURL)
+	require.NoError(t, err)
+	defer func() { _ = provider.Close() }()
+	registered, err := provider.RegisterHost(ctx, components.RegisterHostReq{Address: otherAddress})
+	require.NoError(t, err)
+
+	require.NoError(t, clearStaleLocalHosts(ctx, provider, localAddress))
+	hosts, err := provider.ListHosts(ctx)
+	require.NoError(t, err)
+	require.Len(t, hosts, 1)
+	require.Equal(t, registered.HostID, hosts[0].HostID)
 }
 
 func freePort(t *testing.T) string {

@@ -102,6 +102,7 @@ type (
 		ImageUpdateWatcher *scheduler.ImageUpdateWatcher
 		Analytics          *scheduler.AnalyticsJob
 		JobSchedule        *job.JobService
+		Settings           *settings.SettingsService
 		Volume             *volume.VolumeService
 		System             *system.SystemService
 		GitOpsSync         *gitops.GitOpsSyncService
@@ -147,10 +148,14 @@ func startJobScheduler(p startJobSchedulerParams) {
 				}
 			}()
 			slog.InfoContext(p.AppCtx, "Starting scheduler", "timezone", p.Config.TimezoneName(), "utcOffset", time.Now().In(p.Config.GetLocation()).Format("-07:00"))
+			standalone, workflowStartErr := p.Workflows.StartAndStandalone(ctx)
+			if workflowStartErr != nil {
+				return fmt.Errorf("start workflow monitors: %w", workflowStartErr)
+			}
 			if startErr := p.Coordinator.Start(ctx, schedulerCtx); startErr != nil {
 				return fmt.Errorf("initialize scheduler: %w", startErr)
 			}
-			if reconcileCoordinatorStartupErr := reconcileCoordinatorStartup(ctx, p); reconcileCoordinatorStartupErr != nil {
+			if reconcileCoordinatorStartupErr := reconcileCoordinatorStartup(ctx, p, standalone); reconcileCoordinatorStartupErr != nil {
 				return fmt.Errorf("reconcile scheduler startup: %w", reconcileCoordinatorStartupErr)
 			}
 			p.GitOpsSync.RegisterAutoSyncJobsOnStartup(ctx)
@@ -165,8 +170,10 @@ func startJobScheduler(p startJobSchedulerParams) {
 				return fmt.Errorf("start scheduler: %w", startSchedulerErr)
 			}
 			p.Coordinator.Activate()
-			if _, submitErr := p.Coordinator.Submit(ctx, types.SchedulerRequest{JobID: p.Analytics.Name(), EnvironmentID: "0", Trigger: "startup"}); submitErr != nil {
-				slog.WarnContext(ctx, "Failed to submit startup job", "job", p.Analytics.Name(), "error", submitErr)
+			if p.Settings.GetBoolSetting(ctx, "analyticsEnabled") {
+				if _, submitErr := p.Coordinator.Submit(ctx, types.SchedulerRequest{JobID: p.Analytics.Name(), EnvironmentID: "0", Trigger: "startup"}); submitErr != nil {
+					slog.WarnContext(ctx, "Failed to submit startup job", "job", p.Analytics.Name(), "error", submitErr)
+				}
 			}
 			if p.Config.LocalDockerEnabled {
 				if _, submitErr := p.Coordinator.Submit(ctx, types.SchedulerRequest{JobID: scheduler.ProjectBackupDiscoveryJobName, EnvironmentID: "0", Trigger: "startup"}); submitErr != nil {
@@ -214,12 +221,8 @@ func startJobScheduler(p startJobSchedulerParams) {
 	})
 }
 
-func reconcileCoordinatorStartup(ctx context.Context, p startJobSchedulerParams) error {
+func reconcileCoordinatorStartup(ctx context.Context, p startJobSchedulerParams, standalone []types.SchedulerRun) error {
 	records, err := p.Coordinator.Records(ctx)
-	if err != nil {
-		return err
-	}
-	standalone, err := p.Workflows.Standalone(ctx)
 	if err != nil {
 		return err
 	}

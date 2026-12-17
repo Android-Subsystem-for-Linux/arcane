@@ -796,8 +796,13 @@ func filterImageSummariesByContainerOptOut(images []mobyImage.Summary, container
 }
 
 func (s *ImageUpdateService) inspectLocalImageSnapshot(ctx context.Context, imageRef string, composeBuildRefs map[string]struct{}) (*localImageSnapshot, error) {
+	var apiVersion string
 	inspectResponse, err := s.dockerService.Call(ctx, dockerInternal.TimeoutDockerAPI, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ImageInspectResult, error) {
-		return dockerClient.ImageInspect(ctx, imageRef)
+		res, inspectErr := dockerClient.ImageInspect(ctx, imageRef)
+		if inspectErr == nil {
+			apiVersion = dockerClient.ClientVersion()
+		}
+		return res, inspectErr
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to inspect image: %w", err)
@@ -832,7 +837,7 @@ func (s *ImageUpdateService) inspectLocalImageSnapshot(ctx context.Context, imag
 		AllDigests:        kit.Ternary(len(allDigests) > 0, allDigests, []string{inspectResponse.ID}),
 		RepositoryDigests: repositoryDigests,
 		RepoTags:          inspectResponse.RepoTags,
-		IsLocalBuild:      imageref.IsLocalImage(inspectResponse.InspectResponse) || isLocalBuildImageRef(imageRef, composeBuildRefs),
+		IsLocalBuild:      imageref.IsLocalImageRefForAPIVersion(inspectResponse.InspectResponse, imageRef, apiVersion) || isLocalBuildImageRef(imageRef, composeBuildRefs),
 		Version:           strings.TrimSpace(kit.FromPtr(inspectResponse.Config).Labels[registryInternal.OCIImageVersionLabel]),
 		Created:           created,
 		Platform: v1.Platform{

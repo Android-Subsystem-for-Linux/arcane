@@ -263,11 +263,15 @@ func (s *AuthService) AuthenticateLocalPrimary(ctx context.Context, username, pa
 
 	ldapID := kit.Ternary(ldapEnabled, kit.FromPtr(localUser).LdapID, nil)
 	localHash := kit.Ternary(localEnabled && ldapID == nil, kit.FromPtr(localUser).PasswordHash, "")
-	dummyHash, err := s.dummyPasswordHash(ctx)
-	if err != nil {
-		return nil, err
+	hashToVerify := localHash
+	if hashToVerify == "" {
+		var dummyErr error
+		hashToVerify, dummyErr = s.dummyPasswordHash(ctx)
+		if dummyErr != nil {
+			return nil, dummyErr
+		}
 	}
-	passwordErr := s.userService.ValidatePassword(ctx, cmp.Or(localHash, dummyHash), password)
+	passwordErr := s.userService.ValidatePassword(ctx, hashToVerify, password)
 	if ldapID != nil {
 		passwordErr = s.ldapService.Authenticate(ctx, *ldapID, password)
 		if passwordErr != nil && !errors.Is(passwordErr, ldap.ErrInvalidCredentials) {

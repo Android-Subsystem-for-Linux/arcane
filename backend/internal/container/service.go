@@ -36,7 +36,6 @@ import (
 	"kit.getarcane.app/docker"
 	"kit.getarcane.app/docker/compat"
 	dockertypes "kit.getarcane.app/docker/types"
-	"kit.getarcane.app/sys/cgroup"
 	"kit.getarcane.app/updater"
 	"kit.getarcane.app/updater/labels"
 	"kit.getarcane.app/updater/pkg/utils/tagpolicy"
@@ -171,6 +170,7 @@ var (
 	containerProcessesPsArgs = [][]string{
 		{"-eo", "pid,user,%cpu,%mem,etime,cmd"},
 		{"-o", "pid,user,etime,args"},
+		{"-ef"},
 	}
 
 	hostnameLabelPattern = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
@@ -528,6 +528,54 @@ func (s *ContainerService) StartContainer(ctx context.Context, containerID strin
 	})
 }
 
+func isSelfContainerID(containerID, currentContainerID string) bool {
+	current := strings.TrimSpace(currentContainerID)
+	target := strings.TrimSpace(containerID)
+	if current == "" || target == "" {
+		return false
+	}
+	return strings.HasPrefix(target, current) || (len(target) >= 12 && strings.HasPrefix(current, target))
+}
+
+func (s *ContainerService) guardSelfContainerLifecycle(ctx context.Context, containerID, action string) error {
+	currentContainerID, currentContainerErr := selfcontainer.CurrentContainerID()
+	if currentContainerErr == nil && isSelfContainerID(containerID, currentContainerID) {
+		return common.Classify(common.ErrValidation, fmt.Errorf("cannot %s the active dashboard container", action))
+	}
+	containerJSON, err := s.dockerService.Call(ctx, dockerInternal.TimeoutContainer, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ContainerInspectResult, error) {
+		return compat.ContainerInspectWithCompatibility(ctx, dockerClient, containerID, mobyClient.ContainerInspectOptions{})
+	})
+	if err != nil {
+		if errdefs.IsNotFound(err) {
+			return nil
+		}
+		return fmt.Errorf("failed to inspect container before %s: %w", action, err)
+	}
+	return s.guardSelfContainerInspectWithCurrent(containerJSON.Container, currentContainerID, currentContainerErr, action)
+}
+
+func (s *ContainerService) guardSelfContainerInspect(containerInfo mobyContainer.InspectResponse, action string) error {
+	currentContainerID, currentContainerErr := selfcontainer.CurrentContainerID()
+	return s.guardSelfContainerInspectWithCurrent(containerInfo, currentContainerID, currentContainerErr, action)
+}
+
+func (s *ContainerService) guardSelfContainerInspectWithCurrent(
+	containerInfo mobyContainer.InspectResponse,
+	currentContainerID string,
+	currentContainerErr error,
+	action string,
+) error {
+	if labels.ShouldDisableArcaneServerRedeploy(labels.RedeployCheck{
+		CurrentErr:         currentContainerErr,
+		Labels:             kit.FromPtr(containerInfo.Config).Labels,
+		ContainerID:        containerInfo.ID,
+		CurrentContainerID: currentContainerID,
+	}) {
+		return common.Classify(common.ErrValidation, fmt.Errorf("cannot %s the active dashboard container", action))
+	}
+	return nil
+}
+
 func (s *ContainerService) StopContainer(ctx context.Context, containerID string, user types.Actor) error {
 	return s.runContainerLifecycleAction(ctx, containerID, user, containerLifecycleAction{
 		action:    "stop",
@@ -535,6 +583,9 @@ func (s *ContainerService) StopContainer(ctx context.Context, containerID string
 		runContainerAction: func(ctx context.Context) error {
 			if handled, unitErr := s.podmanService.ContainerUnitAction(ctx, containerID, libpodman.Systemd.Stop); handled {
 				return unitErr
+			}
+			if guardErr := s.guardSelfContainerLifecycle(ctx, containerID, "stop"); guardErr != nil {
+				return guardErr
 			}
 			return s.stopContainer(ctx, containerID)
 		},
@@ -548,6 +599,9 @@ func (s *ContainerService) RestartContainer(ctx context.Context, containerID str
 		runContainerAction: func(ctx context.Context) error {
 			if handled, unitErr := s.podmanService.ContainerUnitAction(ctx, containerID, libpodman.Systemd.Restart); handled {
 				return unitErr
+			}
+			if guardErr := s.guardSelfContainerLifecycle(ctx, containerID, "restart"); guardErr != nil {
+				return guardErr
 			}
 			dockerClient, err := s.dockerService.GetClient(ctx)
 			if err != nil {
@@ -565,6 +619,9 @@ func (s *ContainerService) KillContainer(ctx context.Context, containerID, signa
 		eventType: event.EventTypeContainerKill,
 		metadata:  database.JSON{"signal": signal},
 		runContainerAction: func(ctx context.Context) error {
+			if guardErr := s.guardSelfContainerLifecycle(ctx, containerID, "kill"); guardErr != nil {
+				return guardErr
+			}
 			_, err := s.dockerService.Call(ctx, dockerInternal.TimeoutContainer, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ContainerKillResult, error) {
 				return dockerClient.ContainerKill(ctx, containerID, mobyClient.ContainerKillOptions{Signal: signal})
 			})
@@ -578,6 +635,9 @@ func (s *ContainerService) PauseContainer(ctx context.Context, containerID strin
 		action:    "pause",
 		eventType: event.EventTypeContainerPause,
 		runContainerAction: func(ctx context.Context) error {
+			if guardErr := s.guardSelfContainerLifecycle(ctx, containerID, "pause"); guardErr != nil {
+				return guardErr
+			}
 			_, err := s.dockerService.Call(ctx, dockerInternal.TimeoutContainer, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ContainerPauseResult, error) {
 				return dockerClient.ContainerPause(ctx, containerID, mobyClient.ContainerPauseOptions{})
 			})
@@ -723,7 +783,7 @@ func (s *ContainerService) RedeployContainer(ctx context.Context, containerID st
 		return compat.DetectDockerAPIVersion(ctx, dockerClient), nil
 	})
 
-	currentContainerID, currentContainerErr := cgroup.CurrentContainerID()
+	currentContainerID, currentContainerErr := selfcontainer.CurrentContainerID()
 	if labels.ShouldDisableArcaneServerRedeploy(labels.RedeployCheck{
 		CurrentErr:         currentContainerErr,
 		Labels:             containerInfo.Config.Labels,
@@ -1411,7 +1471,7 @@ func (s *ContainerService) GetContainerEditConfig(ctx context.Context, container
 		return types.ContainerEditConfig{}, fmt.Errorf("failed to inspect container: %w", err)
 	}
 
-	currentContainerID, currentContainerErr := cgroup.CurrentContainerID()
+	currentContainerID, currentContainerErr := selfcontainer.CurrentContainerID()
 	return types.NewContainerEditConfigFromInspect(
 		&containerJSON.Container,
 		docker.ComposeProjectLabel(kit.FromPtr(containerJSON.Container.Config).Labels) != "",
@@ -1464,7 +1524,7 @@ func (s *ContainerService) EditContainer(ctx context.Context, containerID string
 		return "", guardErr
 	}
 
-	currentContainerID, currentContainerErr := cgroup.CurrentContainerID()
+	currentContainerID, currentContainerErr := selfcontainer.CurrentContainerID()
 	if labels.ShouldDisableArcaneServerRedeploy(labels.RedeployCheck{
 		CurrentErr:         currentContainerErr,
 		Labels:             containerInfo.Config.Labels,
@@ -1611,7 +1671,7 @@ func (s *ContainerService) GetContainerDetails(ctx context.Context, id string) (
 	}
 
 	details := types.NewContainerDetails(containerInspect)
-	currentContainerID, currentContainerErr := cgroup.CurrentContainerID()
+	currentContainerID, currentContainerErr := selfcontainer.CurrentContainerID()
 	updates, err := s.imageService.GetUpdateInfoByContainers(ctx, []mobyContainer.Summary{{
 		ID:      details.ID,
 		Image:   details.Image,
@@ -1733,6 +1793,9 @@ func (s *ContainerService) DeleteContainer(ctx context.Context, containerID stri
 		return fmt.Errorf("failed to inspect container before removal: %w", inspectErr)
 	}
 	if guardErr := s.podmanService.GuardQuadletManaged(ctx, kit.FromPtr(containerJSON.Container.Config).Labels); guardErr != nil {
+		return guardErr
+	}
+	if guardErr := s.guardSelfContainerInspect(containerJSON.Container, "remove"); guardErr != nil {
 		return guardErr
 	}
 
@@ -2054,7 +2117,7 @@ func (s *ContainerService) ListContainersPaginated(
 	if filterByUpdates {
 		updateInfoMap = s.updateInfo(ctx, dockerContainers)
 	}
-	currentContainerID, currentContainerErr := cgroup.CurrentContainerID()
+	currentContainerID, currentContainerErr := selfcontainer.CurrentContainerID()
 	items := s.BuildSummaries(ctx, dockerContainers, updateInfoMap, currentContainerID, currentContainerErr)
 
 	config := s.buildContainerPaginationConfig()

@@ -168,6 +168,15 @@ func (e *Engine) Start(ctx context.Context) error {
 	})
 }
 
+func (e *Engine) StartAndStandalone(ctx context.Context) ([]types.SchedulerRun, error) {
+	var standalone []types.SchedulerRun
+	err := e.eachRoot(ctx, func(wf *Workflow, instanceID string) error {
+		e.monitor(wf, instanceID)
+		return e.collectStandalone(ctx, wf, instanceID, &standalone)
+	})
+	return standalone, err
+}
+
 func (e *Engine) Ready() {
 	e.readyOnce.Do(func() { close(e.ready) })
 }
@@ -175,17 +184,21 @@ func (e *Engine) Ready() {
 func (e *Engine) Standalone(ctx context.Context) ([]types.SchedulerRun, error) {
 	var standalone []types.SchedulerRun
 	err := e.eachRoot(ctx, func(wf *Workflow, instanceID string) error {
-		if isInstanceOf(instanceID, wf.def.Name) {
-			return nil
-		}
-		run := types.SchedulerRun{ID: instanceID, JobID: wf.def.Name, ActivityID: wf.activityFor(instanceID), Status: types.RunStatusRunning}
-		if err := e.runtime.Service().GetState(ctx, evidenceActorType, instanceID, &run.Outcome.Targets); err != nil && !errors.Is(err, actor.ErrStateNotFound) {
-			return fmt.Errorf("load %s progress: %w", instanceID, err)
-		}
-		standalone = append(standalone, run)
-		return nil
+		return e.collectStandalone(ctx, wf, instanceID, &standalone)
 	})
 	return standalone, err
+}
+
+func (e *Engine) collectStandalone(ctx context.Context, wf *Workflow, instanceID string, standalone *[]types.SchedulerRun) error {
+	if isInstanceOf(instanceID, wf.def.Name) {
+		return nil
+	}
+	run := types.SchedulerRun{ID: instanceID, JobID: wf.def.Name, ActivityID: wf.activityFor(instanceID), Status: types.RunStatusRunning}
+	if err := e.runtime.Service().GetState(ctx, evidenceActorType, instanceID, &run.Outcome.Targets); err != nil && !errors.Is(err, actor.ErrStateNotFound) {
+		return fmt.Errorf("load %s progress: %w", instanceID, err)
+	}
+	*standalone = append(*standalone, run)
+	return nil
 }
 
 func (e *Engine) eachRoot(ctx context.Context, visit func(wf *Workflow, instanceID string) error) error {

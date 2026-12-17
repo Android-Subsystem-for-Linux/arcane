@@ -69,7 +69,15 @@ func sqliteReadDSN(connString string) string {
 		return ""
 	}
 	qs.Set("_txlock", "deferred")
-	qs.Add("_pragma", "query_only(1)")
+	pragmas := make([]string, 0, len(qs["_pragma"])+1)
+	for _, pragma := range qs["_pragma"] {
+		lower := strings.ToLower(strings.TrimSpace(pragma))
+		if strings.HasPrefix(lower, "journal_mode") || strings.HasPrefix(lower, "synchronous") {
+			continue
+		}
+		pragmas = append(pragmas, pragma)
+	}
+	qs["_pragma"] = append(pragmas, "query_only(1)")
 	return (&url.URL{
 		Scheme:   connStringURL.Scheme,
 		Opaque:   connStringURL.Opaque,

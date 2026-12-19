@@ -21,6 +21,8 @@
 	import { volumeListForEnvironmentQuery } from '#lib/query/volumes.js';
 	import {
 		ROSETTA_AUDIO_LABEL,
+		ROSETTA_CAMERA_LABEL,
+		ROSETTA_CODEC_LABEL,
 		ROSETTA_DISPLAY_LABEL,
 		isLocalRosettaEnvironment
 	} from '#lib/rosetta/bridge.js';
@@ -138,10 +140,39 @@
 	const rosettaAudioEnabled = $derived(
 		rows.labels.some((row) => row.key.trim() === ROSETTA_AUDIO_LABEL && row.value.trim() === 'true')
 	);
+	const rosettaCodecLabelValue = $derived(
+		rows.labels.find((row) => row.key.trim() === ROSETTA_CODEC_LABEL)?.value.trim()
+	);
+	const rosettaCodecEnabled = $derived(
+		rosettaCodecLabelValue === 'true' || (rosettaCodecLabelValue !== 'false' && rosettaDisplayEnabled)
+	);
+	const rosettaCameraEnabled = $derived(
+		rows.labels.some((row) => row.key.trim() === ROSETTA_CAMERA_LABEL && row.value.trim() === 'true')
+	);
 
 	function setRosettaLabel(key: string, enabled: boolean) {
 		const rest = rows.labels.filter((row) => row.key.trim() !== key);
 		rows.labels = enabled ? [...rest, { key, value: 'true' }] : rest;
+	}
+
+	function setRosettaDisplay(enabled: boolean) {
+		const rest = rows.labels.filter(
+			(row) =>
+				row.key.trim() !== ROSETTA_DISPLAY_LABEL &&
+				(enabled || !(row.key.trim() === ROSETTA_CODEC_LABEL && row.value.trim() === 'false'))
+		);
+		rows.labels = enabled ? [...rest, { key: ROSETTA_DISPLAY_LABEL, value: 'true' }] : rest;
+	}
+
+	function setRosettaCodec(enabled: boolean) {
+		const rest = rows.labels.filter((row) => row.key.trim() !== ROSETTA_CODEC_LABEL);
+		if (enabled) {
+			rows.labels = [...rest, { key: ROSETTA_CODEC_LABEL, value: 'true' }];
+		} else if (rosettaDisplayEnabled) {
+			rows.labels = [...rest, { key: ROSETTA_CODEC_LABEL, value: 'false' }];
+		} else {
+			rows.labels = rest;
+		}
 	}
 </script>
 
@@ -286,7 +317,7 @@
 									<Checkbox
 										id="rosetta-display"
 										checked={rosettaDisplayEnabled}
-										onCheckedChange={(checked) => setRosettaLabel(ROSETTA_DISPLAY_LABEL, checked === true)}
+										onCheckedChange={(checked) => setRosettaDisplay(checked === true)}
 										disabled={submitting}
 									/>
 									<div class="space-y-0.5">
@@ -304,6 +335,30 @@
 									<div class="space-y-0.5">
 										<Label for="rosetta-audio" weight="normal">{m.rosetta_runtime_audio_label()}</Label>
 										<p class="text-xs text-muted-foreground">{m.rosetta_runtime_audio_description()}</p>
+									</div>
+								</div>
+								<div class="flex items-start space-x-2.5">
+									<Checkbox
+										id="rosetta-codec"
+										checked={rosettaCodecEnabled}
+										onCheckedChange={(checked) => setRosettaCodec(checked === true)}
+										disabled={submitting}
+									/>
+									<div class="space-y-0.5">
+										<Label for="rosetta-codec" weight="normal">{m.rosetta_runtime_codec_label()}</Label>
+										<p class="text-xs text-muted-foreground">{m.rosetta_runtime_codec_description()}</p>
+									</div>
+								</div>
+								<div class="flex items-start space-x-2.5">
+									<Checkbox
+										id="rosetta-camera"
+										checked={rosettaCameraEnabled}
+										onCheckedChange={(checked) => setRosettaLabel(ROSETTA_CAMERA_LABEL, checked === true)}
+										disabled={submitting}
+									/>
+									<div class="space-y-0.5">
+										<Label for="rosetta-camera" weight="normal">{m.rosetta_runtime_camera_label()}</Label>
+										<p class="text-xs text-muted-foreground">{m.rosetta_runtime_camera_description()}</p>
 									</div>
 								</div>
 							</div>

@@ -52,6 +52,8 @@ export interface RosettaDisplayState {
 
 export const ROSETTA_DISPLAY_LABEL = 'dev.asl.display';
 export const ROSETTA_AUDIO_LABEL = 'dev.asl.audio';
+export const ROSETTA_CODEC_LABEL = 'dev.asl.codec';
+export const ROSETTA_CAMERA_LABEL = 'dev.asl.camera';
 
 export function isLocalRosettaEnvironment(environmentId: string | undefined | null): boolean {
 	return isRosettaBridgeAvailable() && environmentId === '0';

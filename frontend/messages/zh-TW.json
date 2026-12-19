@@ -5420,10 +5420,14 @@
   "rosetta_display_open_failed": "無法開啟顯示器",
   "rosetta_display_worker_ready": "硬體加速顯示服務已就緒",
   "rosetta_runtime_title": "Rosetta 執行環境",
-  "rosetta_runtime_description": "為此容器啟用本機 Android 硬體顯示與音訊裝置。",
+  "rosetta_runtime_description": "為此容器啟用本機 Android 硬體顯示、音訊、視訊編解碼與攝影機裝置。",
   "rosetta_runtime_display_label": "圖形顯示（Wayland）",
   "rosetta_runtime_display_description": "硬體加速桌面與 3D 算繪",
-  "rosetta_runtime_audio_label": "音訊輸出（PulseAudio）",
-  "rosetta_runtime_audio_description": "原生 Android Oboe 音訊播放",
+  "rosetta_runtime_audio_label": "音訊（PulseAudio）",
+  "rosetta_runtime_audio_description": "原生 Android Oboe 音訊播放與麥克風擷取",
+  "rosetta_runtime_codec_label": "硬體視訊編解碼（V4L2 / VA-API）",
+  "rosetta_runtime_codec_description": "Android MediaCodec 硬體視訊解碼與編碼",
+  "rosetta_runtime_camera_label": "攝影機（V4L2 擷取）",
+  "rosetta_runtime_camera_description": "原生 Android CameraX 攝影機擷取裝置",
   "background_image_desktop_only_hint": "背景圖片僅在桌面或寬螢幕版面下生效。"
 }

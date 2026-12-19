@@ -1,0 +1,26 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "system",
+    srcs = ["cmd.go"],
+    importpath = "getarcane.dev/cli/v3/pkg/system",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//cli/internal/cmdutil",
+        "//cli/internal/output",
+        "//cli/internal/runtime",
+        "//cli/internal/types",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)
+
+go_test(
+    name = "system_test",
+    srcs = ["cmd_test.go"],
+    deps = [
+        "//cli/internal/testutil",
+        "@com_github_go_openapi_testify_v2//require",
+    ],
+)

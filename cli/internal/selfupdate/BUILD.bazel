@@ -1,0 +1,31 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "selfupdate",
+    srcs = ["verify.go"],
+    embedsrcs = ["cosign.pub"],
+    importpath = "getarcane.dev/cli/v3/internal/selfupdate",
+    visibility = ["//cli:__subpackages__"],
+    deps = [
+        "@com_github_sigstore_sigstore//pkg/cryptoutils",
+        "@com_github_sigstore_sigstore//pkg/signature",
+        "@com_github_sigstore_sigstore_go//pkg/bundle",
+        "@com_github_sigstore_sigstore_go//pkg/root",
+        "@com_github_sigstore_sigstore_go//pkg/tuf",
+        "@com_github_sigstore_sigstore_go//pkg/verify",
+        "@com_github_theupdateframework_go_tuf_v2//metadata/fetcher",
+    ],
+)
+
+go_test(
+    name = "selfupdate_test",
+    srcs = ["verify_test.go"],
+    data = glob(["testdata/**"]),
+    embed = [":selfupdate"],
+    deps = [
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_sigstore_sigstore_go//pkg/bundle",
+        "@com_github_sigstore_sigstore_go//pkg/root",
+        "@org_golang_google_protobuf//encoding/protojson",
+    ],
+)

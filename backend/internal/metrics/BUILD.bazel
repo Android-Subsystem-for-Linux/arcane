@@ -1,0 +1,36 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "metrics",
+    srcs = [
+        "handler.go",
+        "helpers.go",
+        "model.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/metrics",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/container",
+        "//backend/internal/database",
+        "//backend/internal/docker",
+        "//backend/internal/event",
+        "//backend/internal/metrics/children/alerts",
+        "//backend/internal/notification",
+        "//backend/internal/project",
+        "//backend/internal/settings",
+        "//backend/internal/system",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_docker//:docker",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_shirou_gopsutil_v4//cpu",
+        "@io_gorm_gorm//:gorm",
+        "@io_gorm_gorm//clause",
+        "@org_uber_go_fx//:fx",
+    ],
+)

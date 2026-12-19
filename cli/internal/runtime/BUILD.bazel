@@ -1,0 +1,14 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "runtime",
+    srcs = ["context.go"],
+    importpath = "getarcane.dev/cli/v3/internal/runtime",
+    visibility = ["//cli:__subpackages__"],
+    deps = [
+        "//cli/internal/client",
+        "//cli/internal/config",
+        "//cli/internal/types",
+        "//types",
+    ],
+)

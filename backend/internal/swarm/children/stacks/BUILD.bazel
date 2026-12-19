@@ -1,0 +1,57 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "stacks",
+    srcs = [
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/swarm/children/stacks",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/docker",
+        "//backend/internal/middleware",
+        "//backend/internal/settings",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/httpx",
+        "//backend/pkg/pagination",
+        "//backend/pkg/paths",
+        "//backend/pkg/projects",
+        "//backend/pkg/swarm",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//fs",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@com_github_compose_spec_compose_go_v2//types",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_moby_moby_api//types/swarm",
+        "@com_github_moby_moby_client//:client",
+    ],
+)
+
+go_test(
+    name = "stacks_test",
+    srcs = ["service_test.go"],
+    embed = [":stacks"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/config",
+        "//backend/internal/database",
+        "//backend/internal/docker",
+        "//backend/internal/environment",
+        "//backend/internal/settings",
+        "//backend/pkg/httpx",
+        "//backend/pkg/pagination",
+        "//types",
+        "@com_github_compose_spec_compose_go_v2//types",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_libtnb_sqlite//:sqlite",
+        "@com_github_moby_moby_client//:client",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

@@ -1,0 +1,6 @@
+# gazelle:prefix getarcane.dev/arcane/v3
+
+exports_files([
+    "go.mod",
+    "go.sum",
+])

@@ -19,10 +19,10 @@
 <TabsPrimitive.List
 	bind:ref
 	class={cn(
-		'inline-flex max-w-full flex-wrap items-center justify-start text-muted-foreground',
+		'inline-flex max-w-full items-center justify-start text-muted-foreground',
 		variant === 'default' && 'gap-0.5 rounded-md bg-muted p-1',
 		variant === 'underline' && 'w-full gap-5 border-b border-border',
-		scrollable && 'scrollbar-hide overflow-x-auto',
+		scrollable ? 'scrollbar-hide flex-nowrap overflow-x-auto' : 'flex-wrap',
 		className
 	)}
 	{...restProps}

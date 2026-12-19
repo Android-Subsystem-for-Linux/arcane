@@ -31,7 +31,7 @@
 				<item.icon class="size-4 shrink-0" />
 			{/if}
 			{#if item.label}
-				<span class="text-xs font-medium text-muted-foreground">{item.label}</span>
+				<span class="shrink-0 text-xs font-medium whitespace-nowrap text-muted-foreground">{item.label}</span>
 			{/if}
 			{#if item.href}
 				<a

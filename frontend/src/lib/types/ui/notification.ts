@@ -277,7 +277,7 @@ export function discordSettingsToFormValues(settings?: NotificationSettings): Di
 		enabled: settings?.enabled ?? false,
 		webhookId: getString(cfg, 'webhookId'),
 		token: getString(cfg, 'token'),
-		username: getString(cfg, 'username', 'Arcane'),
+		username: getString(cfg, 'username', 'Rosetta'),
 		avatarUrl: getString(cfg, 'avatarUrl'),
 		...eventFlagsToFormValues(events)
 	};
@@ -356,7 +356,7 @@ export function slackSettingsToFormValues(settings?: NotificationSettings): Slac
 	return {
 		enabled: settings?.enabled ?? false,
 		token: getString(cfg, 'token'),
-		botName: getString(cfg, 'botName', 'Arcane'),
+		botName: getString(cfg, 'botName', 'Rosetta'),
 		icon: getString(cfg, 'icon'),
 		color: getString(cfg, 'color'),
 		title: getString(cfg, 'title'),

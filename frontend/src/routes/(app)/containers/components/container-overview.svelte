@@ -71,6 +71,19 @@
 	const startedInstant = $derived(parseInstant(container.state?.startedAt));
 	const finishedInstant = $derived(parseInstant(container.state?.finishedAt));
 
+	let nowInstant = $state(Temporal.Now.instant());
+	$effect(() => {
+		if (!container.state?.running || !startedInstant) return;
+		const now = Temporal.Now.instant();
+		nowInstant = now;
+		const elapsedMs = Math.abs(now.epochMilliseconds - startedInstant.epochMilliseconds);
+		const intervalMs = elapsedMs < 60_000 ? 1_000 : 15_000;
+		const timer = setInterval(() => {
+			nowInstant = Temporal.Now.instant();
+		}, intervalMs);
+		return () => clearInterval(timer);
+	});
+
 	const restartPolicy = $derived(container.hostConfig?.restartPolicy || 'no');
 
 	const uniquePorts = $derived.by(() => {
@@ -98,7 +111,11 @@
 			: undefined;
 		const items: DetailMetaItem[] = [{ icon: VolumesIcon, value: imageLabel, mono: true, href: imageHref }];
 		if (container.state?.running) {
-			items.push({ icon: PlayIcon, label: m.common_uptime(), value: formatElapsedTime(startedInstant) || m.common_na() });
+			items.push({
+				icon: PlayIcon,
+				label: m.common_uptime(),
+				value: formatElapsedTime(startedInstant, { base: nowInstant }) || m.common_na()
+			});
 		} else {
 			items.push({ icon: StopIcon, value: container.state?.status || m.common_stopped() });
 		}
@@ -161,7 +178,7 @@
 
 			{#if container.state?.running}
 				<KeyValueCard label={m.common_started()} valueFormat="text">
-					{formatRelativeTime(startedInstant) || m.common_na()}
+					{formatRelativeTime(startedInstant, { base: nowInstant }) || m.common_na()}
 					<div class="text-xs font-normal text-muted-foreground">{formatDateTimeShort(startedInstant) || m.common_na()}</div>
 				</KeyValueCard>
 			{:else if container.state?.finishedAt && !container.state.finishedAt.startsWith('0001')}

@@ -59,7 +59,7 @@
 						{@render icon()}
 					</div>
 				{/if}
-				<div class="min-w-0 flex-1 text-sm font-medium">
+				<div class="min-w-0 flex-1 text-sm-plus font-semibold">
 					{@render title()}
 				</div>
 				{#if actions}

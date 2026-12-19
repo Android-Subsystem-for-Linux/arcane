@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ArcaneButton } from '#lib/components/arcane-button/index.js';
 	import EmptyState from '#lib/components/states/empty-state.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import Spinner from '#lib/components/ui/spinner/spinner.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
@@ -39,6 +40,13 @@
 	const titles = $derived(rawTitles ?? []);
 	const processes = $derived(rawProcesses ?? []);
 	const pidIndex = $derived(titles.findIndex((title) => title.toUpperCase() === 'PID'));
+	const cmdIndex = $derived.by(() => {
+		const found = titles.findIndex((title) => {
+			const upper = title.toUpperCase();
+			return upper === 'CMD' || upper === 'COMMAND';
+		});
+		return found >= 0 ? found : Math.max(0, titles.length - 1);
+	});
 	const processKeys = $derived(
 		withOccurrenceKeys(
 			processes.map((cells) => {
@@ -83,7 +91,35 @@
 	{:else if processes.length === 0}
 		<EmptyState icon={LayoutListIcon} title={m.containers_processes_empty()} />
 	{:else}
-		<div class="overflow-x-auto rounded-b-lg">
+		<div class="divide-y divide-border/50 md:hidden">
+			{#each processes as cells, index (processKeys[index]?.key ?? index)}
+				{@const cmd = cells[cmdIndex] ?? ''}
+				{@const pid = pidIndex >= 0 ? cells[pidIndex] : undefined}
+				<div class="space-y-1.5 px-4 py-3">
+					<div class="flex items-start justify-between gap-2">
+						<p class="min-w-0 flex-1 font-mono text-xs leading-relaxed break-all text-foreground">
+							{cmd || '—'}
+						</p>
+						{#if pid}
+							<Badge variant="gray" size="xs" class="shrink-0 font-mono tabular-nums">
+								PID {pid}
+							</Badge>
+						{/if}
+					</div>
+					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
+						{#each titles as title, colIndex (`${colIndex}:${title}`)}
+							{#if colIndex !== cmdIndex && colIndex !== pidIndex && cells[colIndex]}
+								<span>
+									<span class="opacity-70">{title}:</span>
+									<span class="ml-0.5 font-mono text-foreground/85">{cells[colIndex]}</span>
+								</span>
+							{/if}
+						{/each}
+					</div>
+				</div>
+			{/each}
+		</div>
+		<div class="hidden overflow-x-auto rounded-b-lg md:block">
 			<Table.Root aria-label={m.containers_processes_title()}>
 				<Table.Header>
 					<Table.Row>

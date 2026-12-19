@@ -191,7 +191,9 @@ func (q *Coordinator) Start(ctx, appCtx context.Context) error {
 			return fmt.Errorf("normalize startup job %q in environment %q: %w", record.JobID, record.EnvironmentID, mutateErr)
 		}
 	}
+	prunedOnStart := true
 	if pruneErr := q.prune(ctx, states); pruneErr != nil {
+		prunedOnStart = false
 		slog.WarnContext(ctx, "Startup job retention failed; the dispatcher will retry", "error", pruneErr)
 	}
 	if errErr := ctx.Err(); errErr != nil {
@@ -205,7 +207,7 @@ func (q *Coordinator) Start(ctx, appCtx context.Context) error {
 	q.cancel = cancel
 	q.lifecycleCtx = runCtx
 	q.started = true
-	go q.dispatch(runCtx)
+	go q.dispatch(runCtx, prunedOnStart)
 	return nil
 }
 
@@ -229,16 +231,19 @@ func (q *Coordinator) Stop(ctx context.Context) error {
 	}
 }
 
-func (q *Coordinator) dispatch(ctx context.Context) {
+func (q *Coordinator) dispatch(ctx context.Context, prunedOnStart bool) {
 	defer close(q.done)
 
 	// Flush every coordinator once while enabled to restore schedule alarms; later passes only cover unfinished work.
 	fullRepair := true
 	nextRetention := time.Now()
+	if prunedOnStart {
+		nextRetention = nextRetention.Add(time.Hour)
+	}
 	for ctx.Err() == nil {
 		enabled := q.enabled.Load()
 		retain := !time.Now().Before(nextRetention)
-		busy, pendingActivity, pruned, err := q.pass(ctx, fullRepair, retain)
+		busy, pendingActivity, pruned, err := q.pass(ctx, enabled, fullRepair, retain)
 		if retain {
 			nextRetention = time.Now().Add(kit.Ternary(pruned, time.Hour, 5*time.Second))
 		}
@@ -272,7 +277,7 @@ func (q *Coordinator) dispatch(ctx context.Context) {
 	}
 }
 
-func (q *Coordinator) pass(ctx context.Context, all, retain bool) (busy, pendingActivity, pruned bool, err error) {
+func (q *Coordinator) pass(ctx context.Context, enabled, all, retain bool) (busy, pendingActivity, pruned bool, err error) {
 	summaries, err := q.summaries(ctx)
 	if err != nil {
 		return false, true, false, err
@@ -288,6 +293,9 @@ func (q *Coordinator) pass(ctx context.Context, all, retain bool) (busy, pending
 			slog.ErrorContext(ctx, "Job retention failed", "error", pruneErr)
 		}
 		pruned = pruneErr == nil
+	}
+	if !enabled {
+		return false, pendingActivity, pruned, nil
 	}
 	busy, err = q.repair(ctx, summaries, all)
 	return busy, pendingActivity, pruned, err

@@ -18,6 +18,7 @@
 		getRosettaDaemonConfig,
 		getRosettaEngineStatus,
 		isRosettaBridgeAvailable,
+		openRosettaPermissions,
 		probeRosettaRegistry,
 		updateRosettaDaemonConfig,
 		type RosettaDaemonConfig,
@@ -137,6 +138,14 @@
 			probing = false;
 		}
 	}
+	async function openPermissions() {
+		if (!bridgeAvailable) return;
+		try {
+			await openRosettaPermissions();
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : m.rosetta_load_failed());
+		}
+	}
 </script>
 
 <div class="rosetta-panel mx-auto max-w-4xl space-y-6 pb-8">
@@ -150,6 +159,9 @@
 				{m.rosetta_registry_credentials()}
 			</Button>
 			{#if bridgeAvailable}
+				<Button variant="outline" size="sm" onclick={() => void openPermissions()}>
+					{m.rosetta_permissions()}
+				</Button>
 				<Button variant="outline" size="sm" disabled={loading || saving} onclick={() => loadAll()}>
 					{loading ? m.common_loading() : m.common_refresh()}
 				</Button>

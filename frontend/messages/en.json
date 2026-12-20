@@ -5375,6 +5375,7 @@
   "rosetta_engine_title": "Rosetta Engine",
   "rosetta_engine_description": "Engine status, registry mirrors, the published-port bind address, and registry connectivity checks.",
   "rosetta_registry_credentials": "Registry credentials",
+  "rosetta_permissions": "App permissions",
   "rosetta_external_browser_title": "Open in the Rosetta app",
   "rosetta_external_browser_description": "This page edits daemon.json and runs engine checks through the Android app. Open it inside Rosetta to manage the engine.",
   "rosetta_engine_status": "Engine status",

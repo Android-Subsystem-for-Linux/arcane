@@ -207,6 +207,10 @@ export async function listRosettaDisplays(): Promise<RosettaDisplayState[]> {
 	return callBridge<RosettaDisplayState[]>('listDisplays');
 }
 
+export async function openRosettaPermissions(): Promise<void> {
+	await callBridge<{ ok: boolean }>('openPermissions');
+}
+
 export function parseDaemonConfig(raw: string): RosettaDaemonConfig {
 	const obj = (raw.trim() ? JSON.parse(raw) : {}) as Record<string, unknown>;
 	const registryMirrors = Array.isArray(obj['registry-mirrors'])

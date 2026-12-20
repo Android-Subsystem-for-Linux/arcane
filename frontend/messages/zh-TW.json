@@ -5375,6 +5375,7 @@
   "rosetta_engine_title": "Rosetta 引擎",
   "rosetta_engine_description": "引擎狀態、映像檔加速位址、連接埠發布綁定位址與映像檔倉庫連線檢測。",
   "rosetta_registry_credentials": "映像檔倉庫憑證",
+  "rosetta_permissions": "應用程式權限",
   "rosetta_external_browser_title": "請在 Rosetta 應用程式中開啟",
   "rosetta_external_browser_description": "此頁面透過 Android 應用程式編輯 daemon.json 並執行引擎檢測。請在 Rosetta 應用程式內開啟以管理引擎。",
   "rosetta_engine_status": "引擎狀態",

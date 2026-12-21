@@ -182,6 +182,7 @@ var (
 	containerProcessesPsArgs = [][]string{
 		{"-eo", "pid,user,%cpu,%mem,etime,cmd"},
 		{"-o", "pid,user,etime,args"},
+		{"-ef"},
 	}
 
 	hostnameLabelPattern = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
@@ -551,6 +552,54 @@ func (s *ContainerService) StartContainer(ctx context.Context, containerID strin
 	})
 }
 
+func isSelfContainerID(containerID, currentContainerID string) bool {
+	current := strings.TrimSpace(currentContainerID)
+	target := strings.TrimSpace(containerID)
+	if current == "" || target == "" {
+		return false
+	}
+	return strings.HasPrefix(target, current) || (len(target) >= 12 && strings.HasPrefix(current, target))
+}
+
+func (s *ContainerService) guardSelfContainerLifecycle(ctx context.Context, containerID, action string) error {
+	currentContainerID, currentContainerErr := cgroup.CurrentContainerID()
+	if currentContainerErr == nil && isSelfContainerID(containerID, currentContainerID) {
+		return common.Classify(common.ErrValidation, fmt.Errorf("cannot %s the active dashboard container", action))
+	}
+	containerJSON, err := s.dockerService.Call(ctx, dockerInternal.TimeoutContainer, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ContainerInspectResult, error) {
+		return compat.ContainerInspectWithCompatibility(ctx, dockerClient, containerID, mobyClient.ContainerInspectOptions{})
+	})
+	if err != nil {
+		if errdefs.IsNotFound(err) {
+			return nil
+		}
+		return fmt.Errorf("failed to inspect container before %s: %w", action, err)
+	}
+	return s.guardSelfContainerInspectWithCurrent(containerJSON.Container, currentContainerID, currentContainerErr, action)
+}
+
+func (s *ContainerService) guardSelfContainerInspect(containerInfo mobyContainer.InspectResponse, action string) error {
+	currentContainerID, currentContainerErr := cgroup.CurrentContainerID()
+	return s.guardSelfContainerInspectWithCurrent(containerInfo, currentContainerID, currentContainerErr, action)
+}
+
+func (s *ContainerService) guardSelfContainerInspectWithCurrent(
+	containerInfo mobyContainer.InspectResponse,
+	currentContainerID string,
+	currentContainerErr error,
+	action string,
+) error {
+	if labels.ShouldDisableArcaneServerRedeploy(labels.RedeployCheck{
+		CurrentErr:         currentContainerErr,
+		Labels:             kit.FromPtr(containerInfo.Config).Labels,
+		ContainerID:        containerInfo.ID,
+		CurrentContainerID: currentContainerID,
+	}) {
+		return common.Classify(common.ErrValidation, fmt.Errorf("cannot %s the active dashboard container", action))
+	}
+	return nil
+}
+
 func (s *ContainerService) StopContainer(ctx context.Context, containerID string, user types.Actor) error {
 	return s.runContainerLifecycleAction(ctx, containerID, user, containerLifecycleAction{
 		action:    "stop",
@@ -558,6 +607,9 @@ func (s *ContainerService) StopContainer(ctx context.Context, containerID string
 		runContainerAction: func(ctx context.Context) error {
 			if handled, unitErr := s.podmanService.ContainerUnitAction(ctx, containerID, podman.Systemd.Stop); handled {
 				return unitErr
+			}
+			if guardErr := s.guardSelfContainerLifecycle(ctx, containerID, "stop"); guardErr != nil {
+				return guardErr
 			}
 			return s.stopContainer(ctx, containerID)
 		},
@@ -571,6 +623,9 @@ func (s *ContainerService) RestartContainer(ctx context.Context, containerID str
 		runContainerAction: func(ctx context.Context) error {
 			if handled, unitErr := s.podmanService.ContainerUnitAction(ctx, containerID, podman.Systemd.Restart); handled {
 				return unitErr
+			}
+			if guardErr := s.guardSelfContainerLifecycle(ctx, containerID, "restart"); guardErr != nil {
+				return guardErr
 			}
 			dockerClient, err := s.dockerService.GetClient(ctx)
 			if err != nil {
@@ -588,6 +643,9 @@ func (s *ContainerService) KillContainer(ctx context.Context, containerID, signa
 		eventType: eventInternal.EventTypeContainerKill,
 		metadata:  database.JSON{"signal": signal},
 		runContainerAction: func(ctx context.Context) error {
+			if guardErr := s.guardSelfContainerLifecycle(ctx, containerID, "kill"); guardErr != nil {
+				return guardErr
+			}
 			_, err := s.dockerService.Call(ctx, dockerInternal.TimeoutContainer, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ContainerKillResult, error) {
 				return dockerClient.ContainerKill(ctx, containerID, mobyClient.ContainerKillOptions{Signal: signal})
 			})
@@ -601,6 +659,9 @@ func (s *ContainerService) PauseContainer(ctx context.Context, containerID strin
 		action:    "pause",
 		eventType: eventInternal.EventTypeContainerPause,
 		runContainerAction: func(ctx context.Context) error {
+			if guardErr := s.guardSelfContainerLifecycle(ctx, containerID, "pause"); guardErr != nil {
+				return guardErr
+			}
 			_, err := s.dockerService.Call(ctx, dockerInternal.TimeoutContainer, func(ctx context.Context, dockerClient *mobyClient.Client) (mobyClient.ContainerPauseResult, error) {
 				return dockerClient.ContainerPause(ctx, containerID, mobyClient.ContainerPauseOptions{})
 			})
@@ -1751,6 +1812,9 @@ func (s *ContainerService) DeleteContainer(ctx context.Context, containerID stri
 		return fmt.Errorf("failed to inspect container before removal: %w", inspectErr)
 	}
 	if guardErr := s.podmanService.GuardQuadletManaged(ctx, kit.FromPtr(containerJSON.Container.Config).Labels); guardErr != nil {
+		return guardErr
+	}
+	if guardErr := s.guardSelfContainerInspect(containerJSON.Container, "remove"); guardErr != nil {
 		return guardErr
 	}
 

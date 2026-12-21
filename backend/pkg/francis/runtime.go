@@ -200,13 +200,20 @@ func (r *Runtime) Start(ctx, appCtx context.Context, onFailure func(error)) erro
 		r.finish(err)
 		return err
 	}
+	listenerClosed := false
+	defer func() {
+		if !listenerClosed {
+			_ = listener.Close()
+		}
+	}()
+	if cleanupErr := prepareStore(ctx, r.storeURL, r.address, r.workflows); cleanupErr != nil {
+		slog.WarnContext(ctx, "Failed to prepare actor store before startup", "error", cleanupErr)
+	}
+	listenerClosed = true
 	if err = listener.Close(); err != nil {
 		cancel()
 		r.finish(err)
 		return err
-	}
-	if cleanupErr := removeOrphanedCancels(ctx, r.storeURL, r.workflows); cleanupErr != nil {
-		slog.WarnContext(ctx, "Failed to remove orphaned workflow cancel jobs", "error", cleanupErr)
 	}
 	startupCtx, startupCancel := context.WithTimeout(ctx, hostStartupTimeout)
 	defer startupCancel()

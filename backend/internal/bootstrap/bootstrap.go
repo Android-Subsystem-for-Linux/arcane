@@ -65,7 +65,6 @@ type (
 		Config *config.Config
 		DB     *database.DB
 
-		Volume      *volumeInternal.VolumeService
 		Settings    *settingsInternal.SettingsService
 		Environment *environmentInternal.EnvironmentService
 		Activity    *activityInternal.ActivityService
@@ -300,7 +299,7 @@ func applicationOptions(
 					return nil
 				}})
 			},
-			func(lc fx.Lifecycle, dockerService *dockerInternal.DockerClientService, swarmService *swarmInternal.SwarmService, _ *http.Server) {
+			func(lc fx.Lifecycle, dockerService *dockerInternal.DockerClientService, swarmService *swarmInternal.SwarmService, volumeService *volumeInternal.VolumeService, _ *http.Server) {
 				if !dockerService.LocalDockerEnabled() {
 					slog.InfoContext(appCtx, "Local Docker is disabled; skipping the Docker connection test and swarm sync")
 					return
@@ -309,6 +308,7 @@ func applicationOptions(
 					go func() {
 						dockerCtx, cancelDocker := context.WithTimeout(appCtx, startupTaskTimeout)
 						defer cancelDocker()
+						startup.CleanupOrphanedVolumeHelpers(dockerCtx, volumeService.CleanupOrphanedVolumeHelpers)
 						startup.TestDockerConnection(dockerCtx, func(ctx context.Context) error {
 							_, err := dockerService.Call(ctx, dockerInternal.TimeoutDockerAPI, func(ctx context.Context, dockerClient *mobyClient.Client) (struct{}, error) {
 								version, err := dockerClient.ServerVersion(ctx, mobyClient.ServerVersionOptions{})
@@ -448,12 +448,6 @@ func initializeStartupState(p initializeStartupStateParams) error {
 	p.Activity.Changes.Subscribe(func(environmentID string) {
 		p.Event.PublishChange(environmentID, "activity")
 	})
-
-	if p.Docker.LocalDockerEnabled() {
-		helperCtx, cancelHelpers := context.WithTimeout(p.AppCtx, startupTaskTimeout)
-		startup.CleanupOrphanedVolumeHelpers(helperCtx, p.Volume.CleanupOrphanedVolumeHelpers)
-		cancelHelpers()
-	}
 
 	for _, task := range []struct {
 		run  func(context.Context) error

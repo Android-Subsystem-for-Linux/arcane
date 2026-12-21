@@ -2,7 +2,7 @@ import { MediaQuery } from 'svelte/reactivity';
 
 import { getLayoutMode } from '#lib/stores/layout-mode.store.svelte.js';
 
-const TABLET_BREAKPOINT = 1024;
+const TABLET_BREAKPOINT = 840;
 
 export class IsTablet extends MediaQuery {
 	constructor() {

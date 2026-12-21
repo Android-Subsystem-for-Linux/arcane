@@ -129,11 +129,11 @@
 </script>
 
 <RadioGroup.Root value={selectedTheme} onValueChange={handleThemeChange} aria-describedby={ariaDescribedby}>
-	<div class="flex flex-wrap gap-2">
+	<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
 		{#each themeOptions as theme (theme.id)}
 			{@const preview = isDarkMode ? theme.dark : theme.light}
 			{@const definition = findApplicationTheme(theme.id)}
-			<div class="group relative w-30">
+			<div class="group relative w-full min-w-0">
 				<RadioGroup.Item id={`application-theme-${theme.id}`} value={theme.id} class="sr-only" {disabled} />
 				<Label for={`application-theme-${theme.id}`} class={disabled ? 'cursor-not-allowed' : 'cursor-pointer'}>
 					<div
@@ -181,7 +181,7 @@
 		{/each}
 		<button
 			type="button"
-			class="flex min-h-18 w-30 flex-col items-center justify-center gap-1 rounded-lg border border-dashed p-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-muted-foreground/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+			class="flex min-h-18 w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed p-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-muted-foreground/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
 			{disabled}
 			onclick={() => (importOpen = true)}
 		>

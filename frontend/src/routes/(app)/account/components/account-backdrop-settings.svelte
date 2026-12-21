@@ -15,6 +15,7 @@
 		backdropPresetThumbnail
 	} from '#lib/config/backdrops.js';
 	import { ForbiddenIcon, UploadIcon } from '#lib/icons/index.js';
+	import { IsMobile } from '#lib/hooks/is-mobile.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userService } from '#lib/services/user-service.js';
 	import userStore from '#lib/stores/user-store.svelte.js';
@@ -23,6 +24,7 @@
 	import { tryCatch } from '#lib/utils/try-catch.js';
 	import { saveUserPreferences } from '#lib/utils/user-preferences.js';
 
+	const isMobile = new IsMobile();
 	const currentUser = $derived(userStore.current);
 	const backdropUrl = $derived(currentUser?.backdropUrl);
 	const selected = $derived.by(() => {
@@ -140,6 +142,9 @@
 		</div>
 	{/snippet}
 	{#snippet helpText()}
+		{#if isMobile.current}
+			<span class="block">{m.background_image_desktop_only_hint()}</span>
+		{/if}
 		{#if selectedPreset}
 			{m.photo_by()}
 			<a href={selectedPreset.photographerUrl} target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">

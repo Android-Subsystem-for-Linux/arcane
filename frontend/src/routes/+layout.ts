@@ -78,6 +78,24 @@ let appliedSettings: ResolvedSettings | undefined;
 let appliedVersion: VersionInfo | undefined;
 let seededBootstrap: SessionBootstrap | undefined;
 let rootRevalidated = false;
+let rootInvalidatePending = false;
+let rootInvalidateQueued = false;
+
+function scheduleRootInvalidate() {
+	if (rootInvalidatePending) {
+		rootInvalidateQueued = true;
+		return;
+	}
+	rootInvalidatePending = true;
+	rootRevalidated = true;
+	void invalidate(ROOT_DEPENDENCY).finally(() => {
+		rootInvalidatePending = false;
+		if (rootInvalidateQueued) {
+			rootInvalidateQueued = false;
+			scheduleRootInvalidate();
+		}
+	});
+}
 
 registerUserCacheSync((updatedUser) => {
 	appliedUser = updatedUser;
@@ -93,8 +111,7 @@ function rootData<T, TKey extends QueryKey>(options: QueryExecuteOptions<T, Erro
 	void tryCatch(queryClient.query(options)).then((result) => {
 		const rejected = result.error !== null && (isAuthRejectionError(result.error) || isSessionCancelledError(result.error));
 		if (!rejected && (result.error !== null || result.data === cached)) return;
-		rootRevalidated = true;
-		void invalidate(ROOT_DEPENDENCY);
+		scheduleRootInvalidate();
 	});
 	return Promise.resolve(cached);
 }

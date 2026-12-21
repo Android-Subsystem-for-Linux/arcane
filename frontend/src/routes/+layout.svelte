@@ -23,6 +23,7 @@
 		shouldBlockUnload
 	} from '#lib/hooks/use-unsaved-changes-guard.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { isRosettaBridgeAvailable } from '#lib/rosetta/bridge.js';
 	import { isAuthPagePath } from '#lib/services/api-service.js';
 	import settingsStore from '#lib/stores/config-store.svelte.js';
 	import userStore from '#lib/stores/user-store.svelte.js';
@@ -36,8 +37,8 @@
 	let { data, children }: LayoutProps = $props();
 
 	onMount(() => {
-		if (!dev && 'serviceWorker' in navigator) {
-			navigator.serviceWorker.register('/service-worker.js', { type: 'module' });
+		if (!dev && !isRosettaBridgeAvailable() && 'serviceWorker' in navigator) {
+			navigator.serviceWorker.register('/service-worker.js', { type: 'module' }).catch(() => {});
 		}
 	});
 
@@ -79,9 +80,11 @@
 		return preferred;
 	});
 
-	// Mirror the per-device layout onto <html> for CSS; `$effect.pre` sets it before first paint.
+	// Mirror the per-device layout and Material window size class onto <html> before first paint.
 	$effect.pre(() => {
+		const windowClass = isMobile.current ? 'compact' : isTablet.current ? 'medium' : 'expanded';
 		document.documentElement.setAttribute('data-layout', isMobile.current ? 'mobile' : 'desktop');
+		document.documentElement.setAttribute('data-window-class', windowClass);
 	});
 
 	const isAuthPage = $derived(isAuthPagePath(page.url.pathname));
@@ -153,6 +156,10 @@
 		<ModeWatcher disableTransitions={false} />
 		<Toaster
 			position={toastPosition}
+			mobileOffset={{
+				top: 'calc(var(--rosetta-inset-top, 0px) + 0.75rem)',
+				bottom: 'calc(var(--rosetta-inset-bottom, 0px) + 1rem)'
+			}}
 			toastOptions={{
 				classes: {
 					toast: 'border border-primary/30!',
@@ -171,6 +178,6 @@
 		/>
 		<ConfirmDialog />
 		<ButtonTooltip />
-		<LoadingIndicator active={navigating.type !== null} thickness="h-1.5" />
+		<LoadingIndicator active={navigating.type !== null} />
 	</Tooltip.Provider>
 </QueryClientProvider>

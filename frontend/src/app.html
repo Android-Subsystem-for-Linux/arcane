@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="%lang%">
+<html lang="%lang%" class="no-blur">
 	<head>
 		<meta charset="utf-8" />
 		<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -10,8 +10,8 @@
 		<link rel="apple-touch-icon" href="/api/app/images/pwa/icon-192x192.png" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
 		<link rel="manifest" href="%sveltekit.assets%/app.webmanifest" />
-		<meta name="theme-color" content="oklch(1 0 0)" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="oklch(0.141 0.005 285.823)" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#fbecef" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#241b2b" media="(prefers-color-scheme: dark)" />
 		<script>
 			try {
 				const root = document.documentElement;
@@ -27,6 +27,7 @@
 					document.head.appendChild(
 						Object.assign(document.createElement('style'), { id: 'arcane-app-theme', textContent: a.v.themeCss })
 					);
+				if (a.v && a.v.noBlur === false) root.classList.remove('no-blur');
 				if (a.cls) root.classList.add(...a.cls.split(' '));
 				if (a.css) root.style.cssText += ';' + a.css;
 			} catch (e) {}

@@ -10,6 +10,7 @@
 	import { SettingsPageLayout } from '#lib/layouts/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { apnsStatusQuery } from '#lib/query/notifications.js';
+	import { isRosettaBridgeAvailable } from '#lib/rosetta/bridge.js';
 	import { apnsService } from '#lib/services/apns-service.js';
 	import settingsStore from '#lib/stores/config-store.svelte.js';
 	import type { ApnsDevice } from '#lib/types/apns.js';
@@ -21,6 +22,7 @@
 
 	import NotificationProviders from './components/notification-providers.svelte';
 
+	const isRosettaHost = isRosettaBridgeAvailable();
 	const isReadOnly = $derived(settingsStore.readOnly);
 	const canListNotifications = $derived(hasPermission('notifications:list', GLOBAL_SCOPE));
 	const canUpdateNotifications = $derived(hasPermission('notifications:update', GLOBAL_SCOPE));
@@ -99,24 +101,26 @@
 {#snippet general()}
 	<fieldset disabled={isReadOnly} class="relative w-full min-w-0">
 		<SettingsSection>
-			<SettingsRow
-				for="apnsEnabled"
-				label={m.notifications_mobile_push_label()}
-				description={m.notifications_mobile_push_description()}
-				warningText={m.notifications_mobile_push_external_warning()}
-				layout="switch"
-				lock={settingsStore.lock('apnsEnabled')}
-			>
-				{#snippet children({ describedBy })}
-					<Switch
-						id="apnsEnabled"
-						checked={mobilePushEnabled}
-						disabled={isReadOnly || !canWriteSettings || savingMobilePush}
-						onCheckedChange={(checked) => void handleMobilePushToggle(checked)}
-						aria-describedby={describedBy}
-					/>
-				{/snippet}
-			</SettingsRow>
+			{#if !isRosettaHost}
+				<SettingsRow
+					for="apnsEnabled"
+					label={m.notifications_mobile_push_label()}
+					description={m.notifications_mobile_push_description()}
+					warningText={m.notifications_mobile_push_external_warning()}
+					layout="switch"
+					lock={settingsStore.lock('apnsEnabled')}
+				>
+					{#snippet children({ describedBy })}
+						<Switch
+							id="apnsEnabled"
+							checked={mobilePushEnabled}
+							disabled={isReadOnly || !canWriteSettings || savingMobilePush}
+							onCheckedChange={(checked) => void handleMobilePushToggle(checked)}
+							aria-describedby={describedBy}
+						/>
+					{/snippet}
+				</SettingsRow>
+			{/if}
 			<SettingsRow
 				for="notificationsIncludeReleaseLinks"
 				label={m.notifications_release_links_label()}
@@ -134,7 +138,7 @@
 					/>
 				{/snippet}
 			</SettingsRow>
-			{#if mobilePushEnabled}
+			{#if !isRosettaHost && mobilePushEnabled}
 				<SettingsRow
 					label={m.notifications_mobile_devices()}
 					layout="wide"

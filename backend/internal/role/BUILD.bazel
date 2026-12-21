@@ -1,0 +1,49 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "role",
+    srcs = [
+        "handler.go",
+        "model.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/role",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/kv",
+        "//backend/internal/middleware",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/pagination",
+        "//backend/pkg/sqlite",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//cache",
+        "@app_getarcane_kit//normalization",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_danielgtaylor_huma_v2//conditional",
+        "@io_gorm_gorm//:gorm",
+        "@io_gorm_gorm//clause",
+    ],
+)
+
+go_test(
+    name = "role_test",
+    srcs = ["service_test.go"],
+    deps = [
+        ":role",
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/group",
+        "//backend/internal/session",
+        "//backend/internal/settings",
+        "//backend/internal/user",
+        "//backend/pkg/authz",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_libtnb_sqlite//:sqlite",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

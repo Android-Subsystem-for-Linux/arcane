@@ -1,0 +1,11 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_test")
+
+go_test(
+    name = "benchmark_test",
+    srcs = ["baseline_benchmark_test.go"],
+    deps = [
+        "//cli/internal/client",
+        "//cli/internal/types",
+        "@com_github_go_openapi_testify_v2//require",
+    ],
+)

@@ -1,0 +1,22 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_binary", "go_library")
+
+# gazelle:prefix getarcane.dev/cli/v3
+
+exports_files([
+    "go.mod",
+    "go.sum",
+])
+
+go_library(
+    name = "cli_lib",
+    srcs = ["main.go"],
+    importpath = "getarcane.dev/cli/v3",
+    visibility = ["//visibility:private"],
+    deps = ["//cli/pkg"],
+)
+
+go_binary(
+    name = "cli",
+    embed = [":cli_lib"],
+    visibility = ["//visibility:public"],
+)

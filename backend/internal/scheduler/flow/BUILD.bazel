@@ -1,0 +1,40 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "flow",
+    srcs = [
+        "flow.go",
+        "job.go",
+        "monitor.go",
+        "task.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/scheduler/flow",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/scheduler/jobcontext",
+        "//backend/internal/scheduler/runs",
+        "//backend/pkg/activity",
+        "//backend/pkg/francis",
+        "//backend/pkg/jsonx",
+        "//types",
+        "@app_getarcane_kit//concurrency",
+        "@com_github_italypaleale_francis//actor",
+        "@com_github_italypaleale_francis//builtin/workflow",
+    ],
+)
+
+go_test(
+    name = "flow_test",
+    srcs = ["flow_test.go"],
+    deps = [
+        ":flow",
+        "//backend/internal/common",
+        "//backend/internal/scheduler/flow/flowtest",
+        "//backend/internal/scheduler/jobcontext",
+        "//backend/pkg/activity",
+        "//types",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_italypaleale_francis//builtin/workflow",
+    ],
+)

@@ -1,0 +1,27 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "patch",
+    srcs = [
+        "deployment.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/updater/children/patch",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/docker",
+        "//backend/internal/image",
+        "//backend/internal/kv",
+        "//backend/internal/settings",
+        "//backend/pkg/imageref",
+        "//types",
+        "@app_getarcane_kit_docker//:docker",
+        "@app_getarcane_kit_docker//compat",
+        "@app_getarcane_kit_updater//labels",
+        "@app_getarcane_kit_updater//refs",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_client//:client",
+    ],
+)

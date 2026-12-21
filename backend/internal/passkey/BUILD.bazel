@@ -1,0 +1,48 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "passkey",
+    srcs = [
+        "handler.go",
+        "model.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/passkey",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/auth",
+        "//backend/internal/common",
+        "//backend/internal/config",
+        "//backend/internal/database",
+        "//backend/internal/middleware",
+        "//backend/internal/session",
+        "//backend/internal/user",
+        "//backend/pkg/cookie",
+        "//backend/pkg/handlerutil",
+        "//backend/resources",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_go_webauthn_webauthn//protocol",
+        "@com_github_go_webauthn_webauthn//webauthn",
+        "@io_gorm_gorm//:gorm",
+        "@io_gorm_gorm//clause",
+    ],
+)
+
+go_test(
+    name = "passkey_test",
+    srcs = ["service_test.go"],
+    embed = [":passkey"],
+    deps = [
+        "//backend/internal/config",
+        "//backend/internal/database",
+        "//backend/internal/session",
+        "//backend/internal/user",
+        "//types",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_libtnb_sqlite//:sqlite",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

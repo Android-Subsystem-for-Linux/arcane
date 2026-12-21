@@ -1,0 +1,18 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "ci",
+    srcs = ["ci_detect.go"],
+    importpath = "getarcane.dev/cli/v3/internal/ci",
+    visibility = ["//cli:__subpackages__"],
+)
+
+go_test(
+    name = "ci_test",
+    srcs = ["ci_detect_test.go"],
+    embed = [":ci"],
+    deps = [
+        "@com_github_go_openapi_testify_v2//assert",
+        "@com_github_go_openapi_testify_v2//require",
+    ],
+)

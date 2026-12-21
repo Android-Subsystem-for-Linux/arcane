@@ -1,0 +1,36 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "selfcontainer",
+    srcs = [
+        "container.go",
+        "mounts.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/selfcontainer",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/pkg/paths",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_docker//compat",
+        "@app_getarcane_kit_sys_cgroup//:cgroup",
+        "@app_getarcane_kit_updater//labels",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/mount",
+        "@com_github_moby_moby_api//types/network",
+        "@com_github_moby_moby_client//:client",
+    ],
+)
+
+go_test(
+    name = "selfcontainer_test",
+    srcs = ["container_test.go"],
+    embed = [":selfcontainer"],
+    deps = [
+        "@app_getarcane_kit_updater//labels",
+        "@com_github_go_openapi_testify_v2//assert",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/network",
+        "@com_github_moby_moby_client//:client",
+    ],
+)

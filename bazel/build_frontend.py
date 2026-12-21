@@ -10,6 +10,14 @@ import tempfile
 
 def main():
     pnpm_bin, node_bin, store_tar, manifest_file, out_dir = sys.argv[1:6]
+    overlays = []
+    idx = 6
+    while idx < len(sys.argv):
+        if sys.argv[idx] == "--overlay" and idx + 1 < len(sys.argv):
+            overlays.append(os.path.abspath(sys.argv[idx + 1]))
+            idx += 2
+        else:
+            raise ValueError(f"unexpected argument: {sys.argv[idx]}")
     pnpm_abs = os.path.abspath(pnpm_bin)
     node_dir = os.path.dirname(os.path.abspath(node_bin))
     store_tar_abs = os.path.abspath(store_tar)
@@ -33,6 +41,9 @@ def main():
             dst = os.path.join(work, rel)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy2(src_path, dst)
+
+        for overlay_dir in overlays:
+            shutil.copytree(overlay_dir, work, dirs_exist_ok=True)
 
         env = dict(os.environ)
         env.pop("BUILD_PATH", None)

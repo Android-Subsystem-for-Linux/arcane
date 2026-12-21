@@ -353,6 +353,8 @@ snapshots:
 					"specifier": "^1.45.0",
 					"version": "1.45.0",
 				},
+				"@protobuf-ts/runtime": "2.11.1",
+				"@protobuf-ts/runtime-rpc": "2.11.1",
 				"@simplewebauthn/browser": {
 					"specifier": "^14.2.0",
 					"version": "14.2.0",
@@ -2737,6 +2739,17 @@ snapshots:
 		"@poppinss/types@1.2.1": {
 			"integrity": "sha512-qUYnzl0m9HJTWsXtr8Xo7CwDx6wcjrvo14bOVbIMIlKJCzKrm3LX55dRTDr1/x4PpSvKVgmxvC6Ly2YiqXKOvQ==",
 			"optional": true,
+		},
+
+		"@protobuf-ts/runtime-rpc@2.11.1": {
+			"integrity": "sha512-4CqqUmNA+/uMz00+d3CYKgElXO9VrEbucjnBFEjqI4GuDrEQ32MaI3q+9qPBvIGOlL4PmHXrzM32vBPWRhQKWQ==",
+			"dependencies": {
+				"@protobuf-ts/runtime": "2.11.1",
+			},
+		},
+
+		"@protobuf-ts/runtime@2.11.1": {
+			"integrity": "sha512-KuDaT1IfHkugM2pyz+FwiY80ejWrkH1pAtOBOZFuR6SXEFTsnb/jiQWQ1rCIrcKx2BtyxnxW6BWwsVSA/Ie+WQ==",
 		},
 
 		"@rolldown/pluginutils@1.1.2": {

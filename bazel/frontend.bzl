@@ -52,6 +52,7 @@ def _frontend_impl(ctx):
     manifest = ctx.actions.declare_file(ctx.label.name + ".manifest.tsv")
 
     srcs = ctx.files.srcs
+    overlay_files = ctx.files.overlay
     lines = ["{}\t{}".format(f.path, _strip_repo_prefix(f)) for f in srcs]
     ctx.actions.write(output = manifest, content = "\n".join(lines) + "\n")
 
@@ -68,12 +69,13 @@ def _frontend_impl(ctx):
     args.add(store_tar)
     args.add(manifest)
     args.add_all([out_dir], expand_directories = False)
+    args.add_all(overlay_files, before_each = "--overlay", expand_directories = False)
 
     ctx.actions.run(
         executable = py3.executable,
         arguments = [args],
         inputs = depset(
-            direct = srcs + [ctx.file._script, pnpm_bin, store_tar, manifest] + list(node_info.tool_files),
+            direct = srcs + overlay_files + [ctx.file._script, pnpm_bin, store_tar, manifest] + list(node_info.tool_files),
         ),
         tools = [py3.files],
         outputs = [out_dir],
@@ -86,6 +88,7 @@ frontend_dist = rule(
     implementation = _frontend_impl,
     attrs = {
         "srcs": attr.label_list(mandatory = True, allow_files = True),
+        "overlay": attr.label(allow_files = True),
         "_exec_python": attr.label(
             default = Label("//bazel:exec_python"),
             cfg = "exec",

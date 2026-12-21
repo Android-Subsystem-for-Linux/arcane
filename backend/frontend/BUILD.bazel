@@ -1,9 +1,21 @@
 load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
 load("//bazel:frontend.bzl", "frontend_dist", "stage_embed_dir")
 
+filegroup(
+    name = "empty_overlay",
+    srcs = [],
+)
+
+label_flag(
+    name = "frontend_overlay",
+    build_setting_default = ":empty_overlay",
+    visibility = ["//visibility:public"],
+)
+
 frontend_dist(
     name = "raw_dist",
     srcs = ["//:frontend_srcs"],
+    overlay = ":frontend_overlay",
     visibility = ["//visibility:public"],
 )
 

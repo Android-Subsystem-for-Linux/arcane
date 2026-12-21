@@ -151,7 +151,7 @@
 		{/if}
 		<div class="min-w-0 flex-1">
 			{#if titleContent}
-				<h3 class="flex min-w-0 text-sm leading-tight font-medium">
+				<h3 class="flex min-w-0 text-sm-plus leading-tight font-semibold">
 					{#if hrefValue}
 						<a
 							href={hrefValue}
@@ -165,7 +165,7 @@
 					{/if}
 				</h3>
 			{:else}
-				<h3 class="line-clamp-2 text-sm leading-tight font-medium wrap-anywhere" title={title(item)}>
+				<h3 class="line-clamp-2 text-sm-plus leading-tight font-semibold wrap-anywhere" title={title(item)}>
 					{#if hrefValue}
 						<a
 							href={hrefValue}

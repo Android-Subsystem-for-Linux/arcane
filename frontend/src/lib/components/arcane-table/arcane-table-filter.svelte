@@ -73,7 +73,9 @@
 	</Popover.Trigger>
 	<Popover.Content class="w-60" align="start" data-testid={`facet-${title.toLowerCase()}-content`}>
 		<Command.Root>
-			<Command.Input placeholder={title} />
+			{#if options.length > 8}
+				<Command.Input placeholder={title} />
+			{/if}
 			<Command.List>
 				<Command.Empty>{m.common_no_results_found()}</Command.Empty>
 				<Command.Group>

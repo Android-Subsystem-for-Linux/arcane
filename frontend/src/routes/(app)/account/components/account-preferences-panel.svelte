@@ -34,7 +34,7 @@
 	);
 	const iconCatalogValue = $derived(preferences.iconCatalog ?? 'selfhst');
 	const oledModeEnabled = $derived(preferences.oledMode ?? false);
-	const glassEffectsEnabled = $derived(preferences.glassEffectsEnabled ?? true);
+	const glassEffectsEnabled = $derived(preferences.glassEffectsEnabled ?? false);
 	const animationsEnabled = $derived(preferences.animationsEnabled ?? true);
 	const keyboardShortcutsEnabled = $derived(preferences.keyboardShortcutsEnabled ?? true);
 	const mobileNavigationShowLabels = $derived(preferences.mobileNavigationShowLabels ?? true);
@@ -113,7 +113,7 @@
 
 {#snippet themePanel()}
 	<SettingsSection title={m.theme()}>
-		<SettingsRow label={m.account_theme()} description={m.appearance_theme_current_user_description()} layout="switch">
+		<SettingsRow label={m.account_theme()} description={m.appearance_theme_current_user_description()}>
 			{#snippet children({ describedBy })}
 				<ThemeModeSelector aria-describedby={describedBy} />
 			{/snippet}
@@ -162,9 +162,9 @@
 				{/if}
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.icon_catalog()} info={m.icon_catalog_description()} layout="switch">
+		<SettingsRow label={m.icon_catalog()} info={m.icon_catalog_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-icon-catalog"
 						label={m.icon_catalog()}
@@ -219,22 +219,22 @@
 			<p class="font-mono">{m.font_preview_sample()}</p>
 			<p class="font-code">{m.font_preview_sample()}</p>
 		</div>
-		<SettingsRow label={m.font_size()} info={m.font_size_description()} layout="switch">
+		<SettingsRow label={m.font_size()} info={m.font_size_description()}>
 			{#snippet children({ describedBy })}
 				<FontSizePicker aria-describedby={describedBy} />
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.interface_font()} info={m.interface_font_description()} layout="switch">
+		<SettingsRow label={m.interface_font()} info={m.interface_font_description()}>
 			{#snippet children({ describedBy })}
 				<FontFamilyPicker kind="interface" aria-describedby={describedBy} />
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.monospace_font()} info={m.monospace_font_description()} layout="switch">
+		<SettingsRow label={m.monospace_font()} info={m.monospace_font_description()}>
 			{#snippet children({ describedBy })}
 				<FontFamilyPicker kind="monospace" aria-describedby={describedBy} />
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.code_font()} info={m.code_font_description()} layout="switch">
+		<SettingsRow label={m.code_font()} info={m.code_font_description()}>
 			{#snippet children({ describedBy })}
 				<FontFamilyPicker kind="code" aria-describedby={describedBy} />
 			{/snippet}
@@ -243,9 +243,9 @@
 {/snippet}
 {#snippet navigationPanel()}
 	<SettingsSection title={m.layout_and_navigation()}>
-		<SettingsRow label={m.layout_mode()} info={m.layout_mode_description()} layout="switch">
+		<SettingsRow label={m.layout_mode()} info={m.layout_mode_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-layout-mode"
 						label={m.layout_mode()}
@@ -262,10 +262,9 @@
 		<SettingsRow
 			label={m.navigation_default_landing_page_label()}
 			info={m.navigation_default_landing_page_description()}
-			layout="switch"
 		>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-default-landing-page"
 						label={m.navigation_default_landing_page_label()}
@@ -293,9 +292,9 @@
 				/>
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.toast_position()} info={m.toast_position_description()} layout="switch">
+		<SettingsRow label={m.toast_position()} info={m.toast_position_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-toast-position"
 						label={m.toast_position()}
@@ -323,12 +322,12 @@
 {/snippet}
 {#snippet regionPanel()}
 	<SettingsSection title={m.language_and_region()}>
-		<SettingsRow label={m.language()} info={m.account_language_desc()} layout="switch">
+		<SettingsRow label={m.language()} info={m.account_language_desc()}>
 			{#snippet children({ describedBy })}
 				<LocalePicker inline id="accountLocalePicker" aria-describedby={describedBy} />
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.time_format()} info={m.account_time_format_desc()} layout="switch">
+		<SettingsRow label={m.time_format()} info={m.account_time_format_desc()}>
 			{#snippet children({ describedBy })}
 				<TimeFormatPicker id="accountTimeFormatPicker" aria-describedby={describedBy} />
 			{/snippet}
@@ -337,9 +336,9 @@
 {/snippet}
 {#snippet editorPanel()}
 	<SettingsSection title={m.editor()}>
-		<SettingsRow label={m.project_editor_layout()} info={m.project_editor_layout_description()} layout="switch">
+		<SettingsRow label={m.project_editor_layout()} info={m.project_editor_layout_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-project-editor-layout"
 						label={m.project_editor_layout()}
@@ -353,9 +352,9 @@
 				</div>
 			{/snippet}
 		</SettingsRow>
-		<SettingsRow label={m.editor_tab_width()} info={m.editor_tab_width_description()} layout="switch">
+		<SettingsRow label={m.editor_tab_width()} info={m.editor_tab_width_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-editor-tab-width"
 						label={m.editor_tab_width()}
@@ -373,9 +372,9 @@
 {/snippet}
 {#snippet containersPanel()}
 	<SettingsSection title={m.containers()}>
-		<SettingsRow label={m.docker_default_shell_label()} info={m.default_shell_preference_description()} layout="switch">
+		<SettingsRow label={m.docker_default_shell_label()} info={m.default_shell_preference_description()}>
 			{#snippet children({ describedBy })}
-				<div class="w-52">
+				<div class="w-full sm:w-52">
 					<SelectWithLabel
 						id="account-default-shell"
 						label={m.docker_default_shell_label()}

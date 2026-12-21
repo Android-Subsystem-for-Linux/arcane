@@ -423,6 +423,10 @@ func (s *JobService) ReconcileStartupActivities(ctx context.Context, extraProtec
 	if err != nil {
 		return err
 	}
+	return s.ReconcileStartupActivitiesWithRecords(ctx, records, extraProtectedIDs...)
+}
+
+func (s *JobService) ReconcileStartupActivitiesWithRecords(ctx context.Context, records []types.SchedulerQueueRecord, extraProtectedIDs ...string) error {
 	protected := append([]string(nil), extraProtectedIDs...)
 	finished := map[string]types.SchedulerRun{}
 	for _, record := range records {
@@ -458,7 +462,7 @@ func (s *JobService) ReconcileStartupActivities(ctx context.Context, extraProtec
 	if _, resolveOrphanedQueuedActivitiesErr := s.activity.ResolveOrphanedQueuedActivities(ctx, protected...); resolveOrphanedQueuedActivitiesErr != nil {
 		return resolveOrphanedQueuedActivitiesErr
 	}
-	_, err = s.activity.ResolveOrphanedJobRuns(ctx, finished, protected...)
+	_, err := s.activity.ResolveOrphanedJobRuns(ctx, finished, protected...)
 	return err
 }
 

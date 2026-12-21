@@ -238,14 +238,26 @@ func (s *VolumeService) RegisterWorkflows(engine *flow.Engine) error {
 // ReconcileInterruptedBackups fails backups left running by the previous process and watches the manual
 // backups that saved workflows resume.
 func (s *VolumeService) ReconcileInterruptedBackups(ctx context.Context, protectedIDs ...string) error {
+	if err := s.failInterruptedBackups(ctx, protectedIDs...); err != nil {
+		return err
+	}
+	return s.backup.WatchAcceptedBackups(ctx)
+}
+
+func (s *VolumeService) ReconcileInterruptedBackupsWithRuns(ctx context.Context, standalone []types.SchedulerRun, protectedIDs ...string) error {
+	if err := s.failInterruptedBackups(ctx, protectedIDs...); err != nil {
+		return err
+	}
+	s.backup.WatchAcceptedBackupRuns(ctx, standalone)
+	return nil
+}
+
+func (s *VolumeService) failInterruptedBackups(ctx context.Context, protectedIDs ...string) error {
 	query := s.db.WithContext(ctx).Model(&VolumeBackup{}).Where("status = ?", VolumeBackupStatusRunning)
 	if len(protectedIDs) > 0 {
 		query = query.Where("id NOT IN ?", protectedIDs)
 	}
-	if err := query.Updates(map[string]any{"status": VolumeBackupStatusFailed, "error": "Backup interrupted by Arcane restart"}).Error; err != nil {
-		return err
-	}
-	return s.backup.WatchAcceptedBackups(ctx)
+	return query.Updates(map[string]any{"status": VolumeBackupStatusFailed, "error": "Backup interrupted by Arcane restart"}).Error
 }
 
 // PruneLocalBackupRepository frees the space of deleted local volume backups.

@@ -1206,6 +1206,10 @@ func (s *Service) WatchAcceptedBackups(ctx context.Context) error {
 	return s.watch.WatchAccepted(ctx)
 }
 
+func (s *Service) WatchAcceptedBackupRuns(ctx context.Context, standalone []types.SchedulerRun) {
+	s.watch.WatchAcceptedRuns(ctx, standalone)
+}
+
 func (s *Service) failRunning(ctx context.Context, backupID, message string) error {
 	current, err := s.deps.Store.Run(ctx, backupID)
 	if err != nil || current.Status != types.VolumeBackupStatusRunning {

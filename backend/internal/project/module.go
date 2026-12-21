@@ -230,6 +230,10 @@ func (m *Module) ReconcileInterruptedBackups(ctx context.Context, protectedIDs .
 	return m.backups.ReconcileInterruptedBackups(ctx, protectedIDs...)
 }
 
+func (m *Module) ReconcileInterruptedBackupsWithRuns(ctx context.Context, standalone []types.SchedulerRun, protectedIDs ...string) error {
+	return m.backups.ReconcileInterruptedBackupsWithRuns(ctx, standalone, protectedIDs...)
+}
+
 func (m *Module) RegisterBackupJobsOnStartup(ctx context.Context) {
 	m.backups.RegisterJobsOnStartup(ctx)
 }

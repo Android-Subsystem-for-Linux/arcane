@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"path/filepath"
 	"strings"
-	"time"
 	"uuid"
 
 	"github.com/italypaleale/francis/builtin/workflow"
@@ -72,7 +71,7 @@ func providerOption(storeURL string) local.HostOption {
 
 func openProvider(ctx context.Context, storeURL string) (components.ActorProvider, error) {
 	cfg := components.NewProviderConfig()
-	cfg.HostHealthCheckDeadline = 90 * time.Second
+	cfg.HostHealthCheckDeadline = hostHealthCheckDeadline
 	cfg.MaxHosts = 1
 	var provider components.ActorProvider
 	var err error
@@ -90,8 +89,9 @@ func openProvider(ctx context.Context, storeURL string) (components.ActorProvide
 	return provider, nil
 }
 
-func removeOrphanedCancels(ctx context.Context, storeURL string, workflows []*workflow.Workflow) (err error) {
-	if len(workflows) == 0 {
+func prepareStore(ctx context.Context, storeURL, address string, workflows []*workflow.Workflow) (err error) {
+	isLocalSQLite := strings.HasPrefix(storeURL, "file:")
+	if !isLocalSQLite && len(workflows) == 0 {
 		return nil
 	}
 	provider, err := openProvider(ctx, storeURL)
@@ -103,6 +103,39 @@ func removeOrphanedCancels(ctx context.Context, storeURL string, workflows []*wo
 			err = errors.Join(err, fmt.Errorf("close actor provider: %w", closeErr))
 		}
 	}()
+	var errs []error
+	if isLocalSQLite {
+		if clearErr := clearStaleLocalHosts(ctx, provider, address); clearErr != nil {
+			errs = append(errs, clearErr)
+		}
+	}
+	if len(workflows) > 0 {
+		if cancelErr := removeOrphanedCancelsWithProvider(ctx, provider, workflows); cancelErr != nil {
+			errs = append(errs, cancelErr)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func clearStaleLocalHosts(ctx context.Context, provider components.ActorProvider, address string) error {
+	hosts, err := provider.ListHosts(ctx)
+	if err != nil {
+		return fmt.Errorf("list local actor hosts: %w", err)
+	}
+	for _, host := range hosts {
+		if host.Address != address {
+			continue
+		}
+		unregisterErr := provider.UnregisterHost(ctx, host.HostID, components.UnregisterHostOpts{})
+		if unregisterErr != nil && !errors.Is(unregisterErr, components.ErrHostUnregistered) {
+			return fmt.Errorf("clear stale local actor host %s: %w", host.HostID, unregisterErr)
+		}
+		slog.InfoContext(ctx, "Cleared stale local actor host registration", "hostId", host.HostID, "address", host.Address)
+	}
+	return nil
+}
+
+func removeOrphanedCancelsWithProvider(ctx context.Context, provider components.ActorProvider, workflows []*workflow.Workflow) error {
 	for _, wf := range workflows {
 		actorType := workflow.ActorTypePrefix + wf.Name()
 		cancels, listErr := unfinishedCancels(ctx, provider, actorType)

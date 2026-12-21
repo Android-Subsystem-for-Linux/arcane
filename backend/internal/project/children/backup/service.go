@@ -865,15 +865,28 @@ func (s *Service) load(ctx context.Context, backupID string) (*ProjectBackup, er
 }
 
 func (s *Service) ReconcileInterruptedBackups(ctx context.Context, protectedIDs ...string) error {
-	query := s.deps.DB.WithContext(ctx).Model(&ProjectBackup{}).Where("status = ?", types.VolumeBackupStatusRunning)
-	if len(protectedIDs) > 0 {
-		query = query.Where("id NOT IN ?", protectedIDs)
-	}
-	if err := query.Updates(map[string]any{"status": types.VolumeBackupStatusFailed, "error": interruptedError}).Error; err != nil {
+	if err := s.failInterruptedBackups(ctx, protectedIDs...); err != nil {
 		return err
 	}
 	s.removeStagingVolumes(ctx)
 	return s.watch.WatchAccepted(ctx)
+}
+
+func (s *Service) ReconcileInterruptedBackupsWithRuns(ctx context.Context, standalone []types.SchedulerRun, protectedIDs ...string) error {
+	if err := s.failInterruptedBackups(ctx, protectedIDs...); err != nil {
+		return err
+	}
+	s.removeStagingVolumes(ctx)
+	s.watch.WatchAcceptedRuns(ctx, standalone)
+	return nil
+}
+
+func (s *Service) failInterruptedBackups(ctx context.Context, protectedIDs ...string) error {
+	query := s.deps.DB.WithContext(ctx).Model(&ProjectBackup{}).Where("status = ?", types.VolumeBackupStatusRunning)
+	if len(protectedIDs) > 0 {
+		query = query.Where("id NOT IN ?", protectedIDs)
+	}
+	return query.Updates(map[string]any{"status": types.VolumeBackupStatusFailed, "error": interruptedError}).Error
 }
 
 func (s *Service) removeStagingVolumes(ctx context.Context) {

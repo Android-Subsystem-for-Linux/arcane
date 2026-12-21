@@ -142,6 +142,111 @@ func TestListPatchTargets_ExcludesUntaggedImages(t *testing.T) {
 	require.Equal(t, "nginx:latest", targets[0].ImageRef)
 }
 
+func TestListPatchTargets_LocalOnlyClassification(t *testing.T) {
+	ctx := t.Context()
+	settingsSvc, db := patchFeatureSettings(t)
+
+	inspectBodies := map[string]string{
+		"sha256:mirror-canonical": `{
+			"Id": "sha256:mirror-canonical",
+			"RepoTags": ["debian:trixie-slim", "docker.m.daocloud.io/library/debian:trixie-slim"],
+			"RepoDigests": ["docker.m.daocloud.io/library/debian@sha256:51b67269f354137895d43f3b3d810bfacd3945438e94dc5ac55fdac340352f48"],
+			"Descriptor": {"mediaType": "application/vnd.oci.image.index.v1+json"},
+			"Identity": {"Pull": [{"Repository": "docker.m.daocloud.io/library/debian"}]}
+		}`,
+		"sha256:mirror-alias": `{
+			"Id": "sha256:mirror-alias",
+			"RepoTags": ["debian:trixie-slim", "docker.m.daocloud.io/library/debian:trixie-slim"],
+			"RepoDigests": ["docker.m.daocloud.io/library/debian@sha256:51b67269f354137895d43f3b3d810bfacd3945438e94dc5ac55fdac340352f48"],
+			"Descriptor": {"mediaType": "application/vnd.oci.image.index.v1+json"},
+			"Identity": {"Pull": [{"Repository": "docker.m.daocloud.io/library/debian"}]}
+		}`,
+		"sha256:retagged-only": `{
+			"Id": "sha256:retagged-only",
+			"RepoTags": ["alpine:3.21"],
+			"RepoDigests": ["docker.m.daocloud.io/library/alpine@sha256:51b67269f354137895d43f3b3d810bfacd3945438e94dc5ac55fdac340352f48"],
+			"Descriptor": {"mediaType": "application/vnd.oci.image.index.v1+json"},
+			"Identity": {"Pull": [{"Repository": "docker.m.daocloud.io/library/alpine"}]}
+		}`,
+		"sha256:local-loaded": `{
+			"Id": "sha256:local-loaded",
+			"RepoTags": ["rosetta-ui:latest"],
+			"RepoDigests": ["rosetta-ui@sha256:51b67269f354137895d43f3b3d810bfacd3945438e94dc5ac55fdac340352f48"],
+			"Descriptor": {"mediaType": "application/vnd.oci.image.index.v1+json"}
+		}`,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for id, body := range inspectBodies {
+			if strings.Contains(r.URL.Path, id) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(body))
+				return
+			}
+		}
+		http.NotFound(w, r)
+	}))
+	defer server.Close()
+
+	dockerClient, err := mobyClient.New(mobyClient.WithHost(server.URL), mobyClient.WithAPIVersion("1.57"))
+	require.NoError(t, err)
+	defer func() { assert.NoError(t, dockerClient.Close()) }()
+
+	svc := NewService(ServiceParams{
+		DB:              db,
+		DockerService:   dockerInternal.NewDockerClientService(ctx, nil, settingsSvc, dockerInternal.ClientServiceOptions{}).WithClient(dockerClient),
+		SettingsService: settingsSvc,
+	})
+
+	now := time.Now()
+	records := []vulnerabilityInternal.VulnerabilityScanRecord{
+		{
+			ID:           "sha256:mirror-canonical",
+			ImageName:    "docker.m.daocloud.io/library/debian:trixie-slim",
+			Status:       vulnerabilityInternal.ScanStatusCompleted,
+			ScanTime:     now,
+			FixableCount: new(2),
+		},
+		{
+			ID:           "sha256:mirror-alias",
+			ImageName:    "debian:trixie-slim",
+			Status:       vulnerabilityInternal.ScanStatusCompleted,
+			ScanTime:     now.Add(-time.Minute),
+			FixableCount: new(2),
+		},
+		{
+			ID:           "sha256:retagged-only",
+			ImageName:    "alpine:3.21",
+			Status:       vulnerabilityInternal.ScanStatusCompleted,
+			ScanTime:     now.Add(-2 * time.Minute),
+			FixableCount: new(2),
+		},
+		{
+			ID:           "sha256:local-loaded",
+			ImageName:    "rosetta-ui:latest",
+			Status:       vulnerabilityInternal.ScanStatusCompleted,
+			ScanTime:     now.Add(-3 * time.Minute),
+			FixableCount: new(2),
+		},
+	}
+	for i := range records {
+		require.NoError(t, db.Create(&records[i]).Error)
+		require.NoError(t, db.Create(&vulnerabilityInternal.VulnerabilityReportRecord{ImageID: records[i].ID, Data: "{}"}).Error)
+	}
+
+	targets, _, err := svc.ListPatchTargets(ctx, "0", pagination.QueryParams{Limit: 20})
+	require.NoError(t, err)
+	require.Len(t, targets, 4)
+
+	localByID := make(map[string]bool, len(targets))
+	for _, target := range targets {
+		localByID[target.ImageID] = target.LocalOnly
+	}
+	assert.False(t, localByID["sha256:mirror-canonical"], "mirror-pulled image with added local alias in RepoTags[0] must remain remote")
+	assert.False(t, localByID["sha256:mirror-alias"], "mirror-pulled image that still carries its remote tag must remain remote")
+	assert.True(t, localByID["sha256:retagged-only"], "mirror-pulled image whose only remaining tags are local aliases should be local")
+	assert.True(t, localByID["sha256:local-loaded"], "containerd image without Identity.Pull on API 1.57 should be local")
+}
+
 func patchFeatureSettings(t *testing.T) (*settingsInternal.SettingsService, *database.DB) {
 	t.Helper()
 	gdb, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})

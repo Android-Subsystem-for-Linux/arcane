@@ -95,6 +95,7 @@ type (
 
 		Lifecycle          fx.Lifecycle
 		AppCtx             context.Context
+		CancelApp          context.CancelCauseFunc
 		Config             *config.Config
 		Scheduler          types.JobScheduler
 		Coordinator        *runs.Coordinator
@@ -103,10 +104,31 @@ type (
 		MetricsSampler     *scheduler.MetricsSamplerWatcher
 		Analytics          *scheduler.AnalyticsJob
 		JobSchedule        *jobInternal.JobService
+		Settings           *settingsInternal.SettingsService
 		Volume             *volumeInternal.VolumeService
 		System             *systemInternal.SystemService
 		GitOpsSync         *gitopsInternal.GitOpsSyncService
 		Projects           *projectInternal.Module
+	}
+
+	recordAwareScheduler interface {
+		StartSchedulerWithRecords(ctx context.Context, records []types.SchedulerQueueRecord) error
+	}
+
+	schedulerStartupHooks struct {
+		startWorkflows       func(ctx context.Context) ([]types.SchedulerRun, error)
+		startCoordinator     func(ctx, appCtx context.Context) ([]types.SchedulerQueueRecord, error)
+		reconcileStartup     func(ctx context.Context, records []types.SchedulerQueueRecord, standalone []types.SchedulerRun) error
+		subscribeFileChanges func()
+		registerBusWatchers  func() error
+		registerAutoSyncJobs func(ctx context.Context)
+		startScheduler       func(ctx context.Context, records []types.SchedulerQueueRecord) error
+		activateCoordinator  func()
+		submitStartupJobs    func(ctx context.Context)
+		resumeUpgradeJob     func(ctx context.Context)
+		workflowsReady       func()
+		stopCoordinator      func(ctx context.Context) error
+		stopScheduler        func(ctx context.Context) error
 	}
 
 	settingsSubscriptionsParams struct {
@@ -137,9 +159,63 @@ type (
 )
 
 func startJobScheduler(p startJobSchedulerParams) {
-	schedulerCtx, cancelScheduler := context.WithCancel(p.AppCtx)
-	var resumeDone chan struct{}
-	p.Lifecycle.Append(fx.Hook{
+	startJobSchedulerHooks(p.Lifecycle, p.AppCtx, p.CancelApp, p.Config.AgentEnabled, schedulerStartupHooks{
+		startWorkflows: func(ctx context.Context) ([]types.SchedulerRun, error) {
+			slog.InfoContext(p.AppCtx, "Starting scheduler", "timezone", p.Config.TimezoneName(), "utcOffset", time.Now().In(p.Config.GetLocation()).Format("-07:00"))
+			return p.Workflows.StartAndStandalone(ctx)
+		},
+		startCoordinator: p.Coordinator.StartWithRecords,
+		reconcileStartup: func(ctx context.Context, records []types.SchedulerQueueRecord, standalone []types.SchedulerRun) error {
+			return reconcileCoordinatorStartup(ctx, p, records, standalone)
+		},
+		subscribeFileChanges: p.GitOpsSync.SubscribeProjectFileChanges,
+		registerBusWatchers: func() error {
+			// Image polling and metrics sampling only cover this instance's own Docker host.
+			if !p.Config.LocalDockerEnabled {
+				return nil
+			}
+			if registerBusWatcherErr := p.Scheduler.RegisterBusWatcher(p.ImageUpdateWatcher, true); registerBusWatcherErr != nil {
+				return registerBusWatcherErr
+			}
+			return p.Scheduler.RegisterBusWatcher(p.MetricsSampler, false)
+		},
+		registerAutoSyncJobs: p.GitOpsSync.RegisterAutoSyncJobsOnStartup,
+		startScheduler: func(ctx context.Context, records []types.SchedulerQueueRecord) error {
+			if recordScheduler, ok := p.Scheduler.(recordAwareScheduler); ok {
+				return recordScheduler.StartSchedulerWithRecords(ctx, records)
+			}
+			return p.Scheduler.StartScheduler(ctx)
+		},
+		activateCoordinator: p.Coordinator.Activate,
+		submitStartupJobs: func(ctx context.Context) {
+			if p.Settings.GetBoolSetting(ctx, "analyticsEnabled") {
+				if _, submitErr := p.Coordinator.Submit(ctx, types.SchedulerRequest{JobID: p.Analytics.Name(), EnvironmentID: "0", Trigger: "startup"}); submitErr != nil {
+					slog.WarnContext(ctx, "Failed to submit startup job", "job", p.Analytics.Name(), "error", submitErr)
+				}
+			}
+			if p.Config.LocalDockerEnabled {
+				if _, submitErr := p.Coordinator.Submit(ctx, types.SchedulerRequest{JobID: scheduler.ProjectBackupDiscoveryJobName, EnvironmentID: "0", Trigger: "startup"}); submitErr != nil {
+					slog.WarnContext(ctx, "Failed to submit startup job", "job", scheduler.ProjectBackupDiscoveryJobName, "error", submitErr)
+				}
+			}
+		},
+		resumeUpgradeJob: p.System.ResumeUpgradeJobOnStartup,
+		workflowsReady:   p.Workflows.Ready,
+		stopCoordinator:  p.Coordinator.Stop,
+		stopScheduler:    p.Scheduler.Stop,
+	})
+}
+
+func startJobSchedulerHooks(
+	lc fx.Lifecycle,
+	appCtx context.Context,
+	cancelApp context.CancelCauseFunc,
+	agentEnabled bool,
+	hooks schedulerStartupHooks,
+) {
+	schedulerCtx, cancelScheduler := context.WithCancel(appCtx)
+	var bgDone chan struct{}
+	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			started := false
 			defer func() {
@@ -147,68 +223,78 @@ func startJobScheduler(p startJobSchedulerParams) {
 					cancelScheduler()
 				}
 			}()
-			slog.InfoContext(p.AppCtx, "Starting scheduler", "timezone", p.Config.TimezoneName(), "utcOffset", time.Now().In(p.Config.GetLocation()).Format("-07:00"))
-			if startErr := p.Coordinator.Start(ctx, schedulerCtx); startErr != nil {
+			standalone, workflowStartErr := hooks.startWorkflows(ctx)
+			if workflowStartErr != nil {
+				return fmt.Errorf("start workflow monitors: %w", workflowStartErr)
+			}
+			records, startErr := hooks.startCoordinator(ctx, schedulerCtx)
+			if startErr != nil {
 				return fmt.Errorf("initialize scheduler: %w", startErr)
 			}
-			if reconcileCoordinatorStartupErr := reconcileCoordinatorStartup(ctx, p); reconcileCoordinatorStartupErr != nil {
+			if reconcileCoordinatorStartupErr := hooks.reconcileStartup(ctx, records, standalone); reconcileCoordinatorStartupErr != nil {
 				return fmt.Errorf("reconcile scheduler startup: %w", reconcileCoordinatorStartupErr)
 			}
-			p.GitOpsSync.RegisterAutoSyncJobsOnStartup(ctx)
-			p.GitOpsSync.SubscribeProjectFileChanges()
-			// Image polling and metrics sampling only cover this instance's own Docker host.
-			if p.Config.LocalDockerEnabled {
-				if registerBusWatcherErr := p.Scheduler.RegisterBusWatcher(p.ImageUpdateWatcher, true); registerBusWatcherErr != nil {
+			if hooks.subscribeFileChanges != nil {
+				hooks.subscribeFileChanges()
+			}
+			if hooks.registerBusWatchers != nil {
+				if registerBusWatcherErr := hooks.registerBusWatchers(); registerBusWatcherErr != nil {
 					return registerBusWatcherErr
 				}
-				if registerBusWatcherErr := p.Scheduler.RegisterBusWatcher(p.MetricsSampler, false); registerBusWatcherErr != nil {
-					return registerBusWatcherErr
-				}
-			}
-			if startSchedulerErr := p.Scheduler.StartScheduler(ctx); startSchedulerErr != nil {
-				return fmt.Errorf("start scheduler: %w", startSchedulerErr)
-			}
-			p.Coordinator.Activate()
-			if _, submitErr := p.Coordinator.Submit(ctx, types.SchedulerRequest{JobID: p.Analytics.Name(), EnvironmentID: "0", Trigger: "startup"}); submitErr != nil {
-				slog.WarnContext(ctx, "Failed to submit startup job", "job", p.Analytics.Name(), "error", submitErr)
-			}
-			if p.Config.LocalDockerEnabled {
-				if _, submitErr := p.Coordinator.Submit(ctx, types.SchedulerRequest{JobID: scheduler.ProjectBackupDiscoveryJobName, EnvironmentID: "0", Trigger: "startup"}); submitErr != nil {
-					slog.WarnContext(ctx, "Failed to submit startup job", "job", scheduler.ProjectBackupDiscoveryJobName, "error", submitErr)
-				}
-			}
-			// Standalone tasks wait until upgrade job recovery has read its job, so a resumed step's new checkpoint
-			// is never mistaken for one the previous process left.
-			if !p.Config.AgentEnabled {
-				resumeDone = make(chan struct{})
-				go func() {
-					defer close(resumeDone)
-					p.System.ResumeUpgradeJobOnStartup(schedulerCtx)
-					p.Workflows.Ready()
-				}()
-			} else {
-				p.Workflows.Ready()
 			}
 			if startupCancellationErr := ctx.Err(); startupCancellationErr != nil {
 				return fmt.Errorf("complete scheduler startup: %w", startupCancellationErr)
 			}
+			// Run schedule installation and startup job submission asynchronously so
+			// HTTP readiness is not blocked while fx LIFO shutdown still drains HTTP
+			// before stopping the scheduler.
+			bgDone = make(chan struct{})
 			started = true
+			go func() {
+				defer close(bgDone)
+				if hooks.registerAutoSyncJobs != nil {
+					hooks.registerAutoSyncJobs(schedulerCtx)
+				}
+				if startSchedulerErr := hooks.startScheduler(schedulerCtx, records); startSchedulerErr != nil {
+					if schedulerCtx.Err() == nil {
+						slog.ErrorContext(appCtx, "Background scheduler startup failed", "error", startSchedulerErr)
+						if cancelApp != nil {
+							cancelApp(fmt.Errorf("start scheduler: %w", startSchedulerErr))
+						}
+					}
+					return
+				}
+				if hooks.activateCoordinator != nil {
+					hooks.activateCoordinator()
+				}
+				if hooks.submitStartupJobs != nil {
+					hooks.submitStartupJobs(schedulerCtx)
+				}
+				// Standalone tasks wait until upgrade job recovery has read its job, so a resumed step's new checkpoint
+				// is never mistaken for one the previous process left.
+				if !agentEnabled && hooks.resumeUpgradeJob != nil {
+					hooks.resumeUpgradeJob(schedulerCtx)
+				}
+				if hooks.workflowsReady != nil {
+					hooks.workflowsReady()
+				}
+			}()
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
 			cancelScheduler()
-			resumeErr := func() error {
-				if resumeDone == nil {
+			bgErr := func() error {
+				if bgDone == nil {
 					return nil
 				}
 				select {
-				case <-resumeDone:
+				case <-bgDone:
 					return nil
 				case <-ctx.Done():
 					return ctx.Err()
 				}
 			}()
-			if stopErr := errors.Join(resumeErr, p.Coordinator.Stop(ctx), p.Scheduler.Stop(ctx)); stopErr != nil {
+			if stopErr := errors.Join(bgErr, hooks.stopCoordinator(ctx), hooks.stopScheduler(ctx)); stopErr != nil {
 				slog.ErrorContext(ctx, "Job scheduler exited with error", "error", stopErr)
 				return stopErr
 			}
@@ -218,17 +304,9 @@ func startJobScheduler(p startJobSchedulerParams) {
 	})
 }
 
-func reconcileCoordinatorStartup(ctx context.Context, p startJobSchedulerParams) error {
-	records, err := p.Coordinator.Records(ctx)
-	if err != nil {
-		return err
-	}
-	standalone, err := p.Workflows.Standalone(ctx)
-	if err != nil {
-		return err
-	}
+func reconcileCoordinatorStartup(ctx context.Context, p startJobSchedulerParams, records []types.SchedulerQueueRecord, standalone []types.SchedulerRun) error {
 	activities, backups := []string{}, []string{}
-	for _, record := range append(records, types.SchedulerQueueRecord{Runs: standalone}) {
+	for _, record := range append(records[:len(records):len(records)], types.SchedulerQueueRecord{Runs: standalone}) {
 		for _, run := range record.Runs {
 			if run.Status.Terminal() {
 				continue
@@ -254,19 +332,19 @@ func reconcileCoordinatorStartup(ctx context.Context, p startJobSchedulerParams)
 			activities = append(activities, run.ActivityID)
 		}
 	}
-	if reconcileInterruptedBackupsErr := p.Volume.ReconcileInterruptedBackups(ctx, backups...); reconcileInterruptedBackupsErr != nil {
+	if reconcileInterruptedBackupsErr := p.Volume.ReconcileInterruptedBackupsWithRuns(ctx, standalone, backups...); reconcileInterruptedBackupsErr != nil {
 		return reconcileInterruptedBackupsErr
 	}
-	if reconcileSystemBackupsErr := p.System.ReconcileInterruptedBackups(ctx, backups...); reconcileSystemBackupsErr != nil {
+	if reconcileSystemBackupsErr := p.System.ReconcileInterruptedBackupsWithRuns(ctx, standalone, backups...); reconcileSystemBackupsErr != nil {
 		return reconcileSystemBackupsErr
 	}
 	if reconcileInterruptedBackupsOnStartupErr := p.GitOpsSync.ReconcileInterruptedBackupsOnStartup(ctx, backups...); reconcileInterruptedBackupsOnStartupErr != nil {
 		return reconcileInterruptedBackupsOnStartupErr
 	}
-	if reconcileProjectBackupsErr := p.Projects.ReconcileInterruptedBackups(ctx, backups...); reconcileProjectBackupsErr != nil {
+	if reconcileProjectBackupsErr := p.Projects.ReconcileInterruptedBackupsWithRuns(ctx, standalone, backups...); reconcileProjectBackupsErr != nil {
 		return reconcileProjectBackupsErr
 	}
-	return p.JobSchedule.ReconcileStartupActivities(ctx, activities...)
+	return p.JobSchedule.ReconcileStartupActivitiesWithRecords(ctx, records, activities...)
 }
 
 func registerJobs(params registerJobsParams) error {

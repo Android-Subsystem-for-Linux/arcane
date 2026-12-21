@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	backupMountMissingWarning = "No volume is mounted at /backups in the Arcane container. Backups will only live inside Docker unless you mount a host path."
+	backupMountMissingWarning = "No volume is mounted at /backups in the Rosetta dashboard container. Backups will only live inside Docker unless you mount a host path."
 
 	systemRecoverySnapshotLabel = "arcane-system-recovery"
 )

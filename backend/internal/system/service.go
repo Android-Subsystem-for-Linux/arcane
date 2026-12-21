@@ -200,14 +200,26 @@ func (s *SystemService) RegisterWorkflows(engine *flow.Engine, environments *env
 }
 
 func (s *SystemService) ReconcileInterruptedBackups(ctx context.Context, protectedIDs ...string) error {
+	if err := s.failInterruptedBackups(ctx, protectedIDs...); err != nil {
+		return err
+	}
+	return s.backup.WatchAcceptedBackups(ctx)
+}
+
+func (s *SystemService) ReconcileInterruptedBackupsWithRuns(ctx context.Context, standalone []types.SchedulerRun, protectedIDs ...string) error {
+	if err := s.failInterruptedBackups(ctx, protectedIDs...); err != nil {
+		return err
+	}
+	s.backup.WatchAcceptedBackupRuns(ctx, standalone)
+	return nil
+}
+
+func (s *SystemService) failInterruptedBackups(ctx context.Context, protectedIDs ...string) error {
 	query := s.db.WithContext(ctx).Model(&SystemBackupRun{}).Where("status = ?", SystemBackupStatusRunning)
 	if len(protectedIDs) > 0 {
 		query = query.Where("id NOT IN ?", protectedIDs)
 	}
-	if err := query.Updates(map[string]any{"status": SystemBackupStatusFailed, "error": "Backup interrupted by application restart"}).Error; err != nil {
-		return err
-	}
-	return s.backup.WatchAcceptedBackups(ctx)
+	return query.Updates(map[string]any{"status": SystemBackupStatusFailed, "error": "Backup interrupted by application restart"}).Error
 }
 
 func (s *SystemService) PruneLocalBackupRepository(ctx context.Context) error {

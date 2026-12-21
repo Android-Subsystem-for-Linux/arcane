@@ -2357,12 +2357,16 @@ func (s *Service) WatchAcceptedBackups(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	s.WatchAcceptedBackupRuns(ctx, standalone)
+	return nil
+}
+
+func (s *Service) WatchAcceptedBackupRuns(ctx context.Context, standalone []types.SchedulerRun) {
 	for _, run := range standalone {
 		if backupID := backupInternal.AcceptedBackupID(run); backupID != "" && run.JobID == s.backupWorkflow.Francis().Name() {
 			go s.watchBackup(context.WithoutCancel(ctx), backupID, run.ID)
 		}
 	}
-	return nil
 }
 
 func (s *Service) watchBackup(ctx context.Context, runID, instanceID string) {

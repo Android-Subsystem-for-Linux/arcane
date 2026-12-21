@@ -151,27 +151,32 @@ func (q *Coordinator) Install(ctx context.Context, jobID, schedule string) error
 }
 
 func (q *Coordinator) Start(ctx, appCtx context.Context) error {
+	_, err := q.StartWithRecords(ctx, appCtx)
+	return err
+}
+
+func (q *Coordinator) StartWithRecords(ctx, appCtx context.Context) ([]types.SchedulerQueueRecord, error) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if q.started {
-		return nil
+		return nil, nil
 	}
 	if err := ctx.Err(); err != nil {
-		return fmt.Errorf("initialize job coordinator: %w", err)
+		return nil, fmt.Errorf("initialize job coordinator: %w", err)
 	}
 	if q.stopping {
-		return errors.New("job queue is stopping")
+		return nil, errors.New("job queue is stopping")
 	}
 	if q.execute == nil {
-		return errors.New("job executor unavailable")
+		return nil, errors.New("job executor unavailable")
 	}
 	if err := q.importLegacy(ctx); err != nil {
-		return fmt.Errorf("import legacy job history: %w", err)
+		return nil, fmt.Errorf("import legacy job history: %w", err)
 	}
 	// Fail startup if persisted state cannot be read. Never replace it with empty state.
 	states, err := q.states(ctx)
 	if err != nil {
-		return fmt.Errorf("read startup job history: %w", err)
+		return nil, fmt.Errorf("read startup job history: %w", err)
 	}
 	for index := range states {
 		record := &states[index].Record
@@ -188,25 +193,32 @@ func (q *Coordinator) Start(ctx, appCtx context.Context) error {
 			}
 			return nil
 		}); mutateErr != nil {
-			return fmt.Errorf("normalize startup job %q in environment %q: %w", record.JobID, record.EnvironmentID, mutateErr)
+			return nil, fmt.Errorf("normalize startup job %q in environment %q: %w", record.JobID, record.EnvironmentID, mutateErr)
 		}
 	}
+	prunedOnStart := true
 	if pruneErr := q.prune(ctx, states); pruneErr != nil {
+		prunedOnStart = false
 		slog.WarnContext(ctx, "Startup job retention failed; the dispatcher will retry", "error", pruneErr)
 	}
 	if errErr := ctx.Err(); errErr != nil {
-		return fmt.Errorf("initialize job coordinator: %w", errErr)
+		return nil, fmt.Errorf("initialize job coordinator: %w", errErr)
 	}
 	if errErr2 := appCtx.Err(); errErr2 != nil {
-		return fmt.Errorf("start job dispatcher: %w", errErr2)
+		return nil, fmt.Errorf("start job dispatcher: %w", errErr2)
+	}
+
+	records := make([]types.SchedulerQueueRecord, 0, len(states))
+	for _, state := range states {
+		records = append(records, state.Record)
 	}
 
 	runCtx, cancel := context.WithCancel(appCtx)
 	q.cancel = cancel
 	q.lifecycleCtx = runCtx
 	q.started = true
-	go q.dispatch(runCtx)
-	return nil
+	go q.dispatch(runCtx, prunedOnStart)
+	return records, nil
 }
 
 func (q *Coordinator) Stop(ctx context.Context) error {
@@ -229,16 +241,19 @@ func (q *Coordinator) Stop(ctx context.Context) error {
 	}
 }
 
-func (q *Coordinator) dispatch(ctx context.Context) {
+func (q *Coordinator) dispatch(ctx context.Context, prunedOnStart bool) {
 	defer close(q.done)
 
 	// Flush every coordinator once while enabled to restore schedule alarms; later passes only cover unfinished work.
 	fullRepair := true
 	nextRetention := time.Now()
+	if prunedOnStart {
+		nextRetention = nextRetention.Add(time.Hour)
+	}
 	for ctx.Err() == nil {
 		enabled := q.enabled.Load()
 		retain := !time.Now().Before(nextRetention)
-		busy, pendingActivity, pruned, err := q.pass(ctx, fullRepair, retain)
+		busy, pendingActivity, pruned, err := q.pass(ctx, enabled, fullRepair, retain)
 		if retain {
 			nextRetention = time.Now().Add(kit.Ternary(pruned, time.Hour, 5*time.Second))
 		}
@@ -272,7 +287,7 @@ func (q *Coordinator) dispatch(ctx context.Context) {
 	}
 }
 
-func (q *Coordinator) pass(ctx context.Context, all, retain bool) (busy, pendingActivity, pruned bool, err error) {
+func (q *Coordinator) pass(ctx context.Context, enabled, all, retain bool) (busy, pendingActivity, pruned bool, err error) {
 	summaries, err := q.summaries(ctx)
 	if err != nil {
 		return false, true, false, err
@@ -288,6 +303,9 @@ func (q *Coordinator) pass(ctx context.Context, all, retain bool) (busy, pending
 			slog.ErrorContext(ctx, "Job retention failed", "error", pruneErr)
 		}
 		pruned = pruneErr == nil
+	}
+	if !enabled {
+		return false, pendingActivity, pruned, nil
 	}
 	busy, err = q.repair(ctx, summaries, all)
 	return busy, pendingActivity, pruned, err

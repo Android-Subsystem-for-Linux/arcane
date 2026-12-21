@@ -1627,12 +1627,16 @@ func (w RunWatch) WatchAccepted(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	w.WatchAcceptedRuns(ctx, standalone)
+	return nil
+}
+
+func (w RunWatch) WatchAcceptedRuns(ctx context.Context, standalone []types.SchedulerRun) {
 	for _, run := range standalone {
 		if backupID := AcceptedBackupID(run); backupID != "" && run.JobID == w.Workflow.Francis().Name() {
 			go w.Watch(context.WithoutCancel(ctx), backupID, run.ID)
 		}
 	}
-	return nil
 }
 
 func NewVolumeRepository(deps VolumeRepositoryDependencies) *VolumeRepository {

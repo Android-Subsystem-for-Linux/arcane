@@ -2089,10 +2089,17 @@ func TestContainerLifecycleRoutesQuadletContainersThroughSystemd(t *testing.T) {
 	require.NoError(t, svc.StopContainer(t.Context(), "quadlet-id", actor))
 	require.NoError(t, svc.RestartContainer(t.Context(), "quadlet-id", actor))
 	require.Equal(t, []string{"start web.service", "stop web.service", "restart web.service"}, systemd.calls)
-	require.Empty(t, dockerCalls())
+	require.Equal(t, []string{
+		"GET /containers/quadlet-id/json",
+		"GET /containers/quadlet-id/json",
+	}, dockerCalls())
 
 	require.NoError(t, svc.StartContainer(t.Context(), "plain-id", actor))
-	require.Equal(t, []string{"POST /containers/plain-id/start"}, dockerCalls())
+	require.Equal(t, []string{
+		"GET /containers/quadlet-id/json",
+		"GET /containers/quadlet-id/json",
+		"POST /containers/plain-id/start",
+	}, dockerCalls())
 	require.Len(t, systemd.calls, 3)
 }
 

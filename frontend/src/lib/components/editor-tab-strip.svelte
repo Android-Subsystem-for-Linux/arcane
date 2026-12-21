@@ -46,7 +46,9 @@
 		<div class={cn('items-center gap-3 text-2xs whitespace-nowrap text-muted-foreground', className)}>
 			<span>{status.errors} {status.errors === 1 ? m.common_error() : m.editor_errors()}</span>
 			<span>{status.warnings} {status.warnings === 1 ? m.warning() : m.editor_warnings()}</span>
-			<span>{m.editor_schema()}: {status.schemaStatus}</span>
+			{#if status.schemaStatus !== 'unavailable'}
+				<span>{m.editor_schema()}: {status.schemaStatus}</span>
+			{/if}
 			<span>{m.editor_line()} {status.cursorLine}, {m.editor_column()} {status.cursorCol}</span>
 			<span>{m.diagnostics()}: {status.diagnostics}</span>
 			{#if status.validating}

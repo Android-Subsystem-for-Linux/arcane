@@ -9,6 +9,7 @@
 	import { queryKeys } from '#lib/query/query-keys.js';
 	import { userService } from '#lib/services/user-service.js';
 	import userStore from '#lib/stores/user-store.svelte.js';
+	import { cn } from '#lib/utils.js';
 	import { extractApiErrorMessage } from '#lib/utils/api.js';
 	import { setLocale } from '#lib/utils/formatting.js';
 
@@ -16,12 +17,14 @@
 		inline = false,
 		id = 'localePicker',
 		class: className = '',
+		triggerClass = '',
 		'aria-describedby': ariaDescribedby,
 		onOpenChange
 	}: {
 		inline?: boolean;
 		id?: string;
 		class?: string;
+		triggerClass?: string;
 		'aria-describedby'?: string;
 		onOpenChange?: (open: boolean) => void;
 	} = $props();
@@ -31,29 +34,8 @@
 	const queryClient = useQueryClient();
 
 	const locales: Record<string, string> = {
-		cs: 'Čeština',
-		da: 'Dansk',
-		de: 'Deutsch',
-		el: 'Ελληνικά',
 		en: 'English',
-		eo: 'Esperanto',
-		es: 'Español',
-		fr: 'Français',
-		hu: 'Magyar',
-		id: 'Bahasa Indonesia',
-		it: 'Italiano',
-		ja: '日本語',
-		ko: '한국어',
-		nl: 'Nederlands',
-		pl: 'Polski',
-		'pt-BR': 'Português brasileiro',
-		'pt-PT': 'Português (Portugal)',
-		ru: 'Русский',
-		sv: 'Svenska',
-		tr: 'Türkçe',
-		uk: 'Українська',
-		vi: 'Tiếng Việt',
-		'zh-CN': '中文',
+		'zh-CN': '简体中文',
 		'zh-TW': '繁體中文'
 	};
 
@@ -100,7 +82,12 @@
 			onOpenChange?.(open);
 		}}
 	>
-		<Select.Trigger {id} class={compact ? 'h-9 w-32' : 'w-full'} aria-label={ariaLabel} aria-describedby={ariaDescribedby}>
+		<Select.Trigger
+			{id}
+			class={cn(compact ? 'h-9 w-32' : 'w-full', triggerClass)}
+			aria-label={ariaLabel}
+			aria-describedby={ariaDescribedby}
+		>
 			<span class="truncate">{locales[currentLocale]}</span>
 		</Select.Trigger>
 		<Select.Content class={compact ? 'max-w-70 min-w-40' : undefined}>

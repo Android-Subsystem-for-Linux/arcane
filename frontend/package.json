@@ -79,6 +79,8 @@
 	"devDependencies": {
 		"@iconify/json": "^2.2.570",
 		"@inlang/paraglide-js": "3.5.1",
+		"@inlang/plugin-m-function-matcher": "2.4.3",
+		"@inlang/plugin-message-format": "4.6.0",
 		"@shadcn/lint": "^0.2.5",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/ts-content-mapper": "^0.2.1",

@@ -403,27 +403,6 @@ export function formatElapsedTime(value: InstantInput, options: RelativeTimeForm
 }
 
 const zodLocaleLoaders: Record<Exclude<Locale, 'en'>, () => Promise<{ default: typeof en }>> = {
-	cs: () => import('zod/v4/locales/cs.js'),
-	da: () => import('zod/v4/locales/da.js'),
-	de: () => import('zod/v4/locales/de.js'),
-	el: () => import('zod/v4/locales/el.js'),
-	eo: () => import('zod/v4/locales/eo.js'),
-	es: () => import('zod/v4/locales/es.js'),
-	fr: () => import('zod/v4/locales/fr.js'),
-	hu: () => import('zod/v4/locales/hu.js'),
-	id: () => import('zod/v4/locales/id.js'),
-	it: () => import('zod/v4/locales/it.js'),
-	ja: () => import('zod/v4/locales/ja.js'),
-	ko: () => import('zod/v4/locales/ko.js'),
-	nl: () => import('zod/v4/locales/nl.js'),
-	pl: () => import('zod/v4/locales/pl.js'),
-	'pt-BR': () => import('zod/v4/locales/pt-BR.js'),
-	'pt-PT': () => import('zod/v4/locales/pt.js'),
-	ru: () => import('zod/v4/locales/ru.js'),
-	sv: () => import('zod/v4/locales/sv.js'),
-	tr: () => import('zod/v4/locales/tr.js'),
-	uk: () => import('zod/v4/locales/uk.js'),
-	vi: () => import('zod/v4/locales/vi.js'),
 	'zh-CN': () => import('zod/v4/locales/zh-CN.js'),
 	'zh-TW': () => import('zod/v4/locales/zh-TW.js')
 };

@@ -1,10 +1,14 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import type { ComponentProps } from 'svelte';
 
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { cn } from '#lib/utils.js';
 
 	let { value = $bindable(), class: className, ...props }: ComponentProps<typeof Textarea> = $props();
+
+	const inputGroup = getContext<{ registerTextarea: () => () => void } | undefined>('arcane:input-group');
+	$effect.pre(() => inputGroup?.registerTextarea());
 </script>
 
 <Textarea

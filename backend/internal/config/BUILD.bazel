@@ -1,0 +1,33 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "config",
+    srcs = [
+        "buildables_config_disabled.go",
+        "config.go",
+        "version.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/config",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/pkg/agent",
+        "//backend/pkg/httpx",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//fs",
+    ],
+)
+
+go_test(
+    name = "config_test",
+    srcs = ["config_test.go"],
+    embed = [":config"],
+    deps = [
+        "//backend/pkg/httpx",
+        "//types",
+        "@app_getarcane_kit//fs",
+        "@com_github_go_openapi_testify_v2//assert",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_robfig_cron_v3//:cron",
+    ],
+)

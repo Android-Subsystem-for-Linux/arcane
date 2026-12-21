@@ -1,0 +1,38 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "podman",
+    srcs = [
+        "cmd.go",
+        "kube.go",
+        "podcreate.go",
+        "pods.go",
+        "quadlets.go",
+        "secrets.go",
+    ],
+    importpath = "getarcane.dev/cli/v3/pkg/podman",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//cli/internal/client",
+        "//cli/internal/cmdutil",
+        "//cli/internal/output",
+        "//cli/internal/types",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@com_github_docker_go_connections//nat",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)
+
+go_test(
+    name = "podman_test",
+    srcs = ["podcreate_test.go"],
+    embed = [":podman"],
+    deps = [
+        "//types",
+        "@com_github_go_openapi_testify_v2//assert",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)

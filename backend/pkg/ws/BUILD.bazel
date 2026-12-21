@@ -1,0 +1,42 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "ws",
+    srcs = [
+        "accept.go",
+        "bridge.go",
+        "client.go",
+        "diagnostics.go",
+        "hub.go",
+        "metrics.go",
+        "parse.go",
+        "proxy.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/ws",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//types",
+        "@com_github_coder_websocket//:websocket",
+        "@io_opentelemetry_go_otel//attribute",
+        "@io_opentelemetry_go_otel_metric//:metric",
+    ],
+)
+
+go_test(
+    name = "ws_test",
+    srcs = [
+        "benchmark_test.go",
+        "bridge_test.go",
+        "client_test.go",
+        "cpu_regression_test.go",
+        "hub_test.go",
+        "parse_test.go",
+        "proxy_test.go",
+    ],
+    embed = [":ws"],
+    deps = [
+        "@com_github_coder_websocket//:websocket",
+        "@com_github_go_openapi_testify_v2//assert",
+        "@com_github_go_openapi_testify_v2//require",
+    ],
+)

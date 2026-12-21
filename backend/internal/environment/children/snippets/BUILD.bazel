@@ -1,0 +1,14 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "snippets",
+    srcs = ["service.go"],
+    importpath = "getarcane.dev/arcane/v3/internal/environment/children/snippets",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/database",
+        "//backend/internal/event",
+        "//backend/pkg/agent",
+        "//types",
+    ],
+)

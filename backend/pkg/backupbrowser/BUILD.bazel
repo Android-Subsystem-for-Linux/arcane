@@ -1,0 +1,24 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "backupbrowser",
+    srcs = ["browser.go"],
+    importpath = "getarcane.dev/arcane/v3/pkg/backupbrowser",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/pkg/pagination",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+    ],
+)
+
+go_test(
+    name = "backupbrowser_test",
+    srcs = ["browser_test.go"],
+    embed = [":backupbrowser"],
+    deps = [
+        "//backend/pkg/pagination",
+        "//types",
+        "@com_github_go_openapi_testify_v2//require",
+    ],
+)

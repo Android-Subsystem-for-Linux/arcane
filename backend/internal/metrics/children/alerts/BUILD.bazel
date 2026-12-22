@@ -1,0 +1,27 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "alerts",
+    srcs = [
+        "helpers.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/metrics/children/alerts",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/database",
+        "//backend/internal/event",
+        "//backend/internal/notification",
+        "//backend/internal/settings",
+        "//backend/pkg/notifications",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+    ],
+)
+
+go_test(
+    name = "alerts_test",
+    srcs = ["helpers_test.go"],
+    embed = [":alerts"],
+    deps = ["@com_github_go_openapi_testify_v2//require"],
+)

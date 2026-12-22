@@ -1,0 +1,55 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+load("//bazel:frontend.bzl", "frontend_dist", "stage_embed_dir")
+
+frontend_dist(
+    name = "raw_dist",
+    srcs = [
+        "//:package.json",
+        "//:pnpm-lock.yaml",
+        "//:pnpm-workspace.yaml",
+        "//:vite.config.ts",
+        "//frontend:srcs",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//:node_modules",
+        "//frontend:node_modules",
+    ],
+)
+
+label_flag(
+    name = "dist_source",
+    build_setting_default = ":raw_dist",
+    visibility = ["//visibility:public"],
+)
+
+stage_embed_dir(
+    name = "dist",
+    src = ":dist_source",
+)
+
+go_library(
+    name = "frontend",
+    srcs = [
+        "frontend.go",
+        "shared.go",
+    ],
+    embedsrcs = [":dist"],  # keep
+    importpath = "getarcane.dev/arcane/v3/frontend",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@com_github_labstack_echo_v5//:echo",
+        "@com_github_labstack_echo_v5//middleware",
+    ],
+)
+
+go_test(
+    name = "frontend_test",
+    srcs = ["frontend_test.go"],
+    embed = [":frontend"],
+    deps = [
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_labstack_echo_v5//:echo",
+    ],
+)

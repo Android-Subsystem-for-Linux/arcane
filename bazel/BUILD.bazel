@@ -1,0 +1,5 @@
+load(":frontend.bzl", "exec_python_runtime")
+
+package(default_visibility = ["//visibility:public"])
+
+exec_python_runtime(name = "exec_python")

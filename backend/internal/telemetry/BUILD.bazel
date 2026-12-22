@@ -1,0 +1,19 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "telemetry",
+    srcs = [
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/telemetry",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/middleware",
+        "//backend/pkg/authz",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_labstack_echo_v5//:echo",
+        "@org_golang_x_time//rate",
+    ],
+)

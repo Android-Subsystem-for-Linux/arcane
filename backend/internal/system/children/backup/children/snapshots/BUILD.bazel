@@ -1,0 +1,47 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "snapshots",
+    srcs = ["service.go"],
+    importpath = "getarcane.dev/arcane/v3/internal/system/children/backup/children/snapshots",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/backup",
+        "//backend/internal/common",
+        "//backend/internal/config",
+        "//backend/internal/config/schema",
+        "//backend/internal/database",
+        "//backend/internal/settings",
+        "//backend/pkg/activity",
+        "//backend/pkg/backupbrowser",
+        "//backend/pkg/francis",
+        "//backend/pkg/gitutil",
+        "//backend/pkg/pagination",
+        "//backend/pkg/paths",
+        "//backend/pkg/rustic",
+        "//backend/pkg/selfcontainer",
+        "//backend/pkg/volumes",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit_acfs//:acfs",
+        "@app_getarcane_kit_docker//:docker",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/mount",
+        "@com_github_moby_moby_client//:client",
+        "@io_gorm_gorm//:gorm",
+    ],
+)
+
+go_test(
+    name = "snapshots_test",
+    srcs = ["service_test.go"],
+    embed = [":snapshots"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/pkg/rustic",
+        "//types",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_api//types/mount",
+    ],
+)

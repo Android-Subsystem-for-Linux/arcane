@@ -1,0 +1,29 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "kv",
+    srcs = [
+        "model.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/kv",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/database",
+        "@io_gorm_gorm//:gorm",
+        "@io_gorm_gorm//clause",
+    ],
+)
+
+go_test(
+    name = "kv_test",
+    srcs = ["service_test.go"],
+    embed = [":kv"],
+    deps = [
+        "//backend/internal/database",
+        "//backend/internal/settings",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_libtnb_sqlite//:sqlite",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

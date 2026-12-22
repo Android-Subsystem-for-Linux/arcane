@@ -1,0 +1,32 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "providers",
+    srcs = [
+        "container.go",
+        "definition.go",
+        "engine.go",
+        "extract.go",
+        "http.go",
+        "presets.go",
+        "template.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/pkg/providers",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/pkg/httpx",
+        "//backend/pkg/projects",
+        "//backend/pkg/selfcontainer",
+        "//backend/pkg/timeouts",
+        "//backend/pkg/volumes",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//cache",
+        "@app_getarcane_kit//capture",
+        "@app_getarcane_kit_docker//:docker",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_moby_moby_api//types/container",
+        "@com_github_moby_moby_client//:client",
+        "@in_yaml_go_yaml_v4//:yaml",
+    ],
+)

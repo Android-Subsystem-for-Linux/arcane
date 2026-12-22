@@ -1,3 +1,9 @@
+import { GrpcJsbTransport, isGrpcJsbAvailable } from '../grpcjsb/src/index.js';
+import { FirstPageKind } from '../grpcjsb/gen/asl/dashboard/dashboard.js';
+import { DashboardServiceClient } from '../grpcjsb/gen/asl/dashboard/dashboard.client.js';
+import { DisplayBridgeServiceClient } from '../grpcjsb/gen/asl/dashboard/display.client.js';
+import type { DisplayStateSnapshot } from '../grpcjsb/gen/asl/dashboard/display.js';
+
 export interface RosettaEngineStatus {
 	running: boolean;
 	socketPath: string;
@@ -36,28 +42,42 @@ export interface RosettaRegistryProbeResult {
 	steps: RosettaRegistryProbeStep[];
 }
 
-export interface RosettaDisplayState {
-	containerId: string;
-	ready: boolean;
-	kmsActive: boolean;
-	surfaceAttached: boolean;
-	width: number;
-	height: number;
-	refreshMhz: number;
-	gpuVendor: string;
-	gpuRenderer: string;
-	gpuVersion: string;
-	vulkanSupported: boolean;
-	vulkanDevice: string;
-	vulkanVersion: string;
-	zinkCapable: boolean;
-	imeActive: boolean;
-}
+export type RosettaDisplayState = DisplayStateSnapshot;
 
 export const ROSETTA_DISPLAY_LABEL = 'dev.asl.display';
 export const ROSETTA_AUDIO_LABEL = 'dev.asl.audio';
 export const ROSETTA_CODEC_LABEL = 'dev.asl.codec';
 export const ROSETTA_CAMERA_LABEL = 'dev.asl.camera';
+
+let transportInstance: GrpcJsbTransport | null = null;
+let dashboardClientInstance: DashboardServiceClient | null = null;
+let displayClientInstance: DisplayBridgeServiceClient | null = null;
+let firstPageReported = false;
+
+function getTransport(): GrpcJsbTransport {
+	if (!transportInstance) {
+		transportInstance = new GrpcJsbTransport(undefined, { timeout: 20_000 });
+	}
+	return transportInstance;
+}
+
+function getDashboardClient(): DashboardServiceClient {
+	if (!dashboardClientInstance) {
+		dashboardClientInstance = new DashboardServiceClient(getTransport());
+	}
+	return dashboardClientInstance;
+}
+
+function getDisplayClient(): DisplayBridgeServiceClient {
+	if (!displayClientInstance) {
+		displayClientInstance = new DisplayBridgeServiceClient(getTransport());
+	}
+	return displayClientInstance;
+}
+
+export function isRosettaBridgeAvailable(): boolean {
+	return typeof window !== 'undefined' && isGrpcJsbAvailable();
+}
 
 export function isLocalRosettaEnvironment(environmentId: string | undefined | null): boolean {
 	return isRosettaBridgeAvailable() && environmentId === '0';
@@ -67,103 +87,40 @@ export function isRosettaDisplayEnabled(labels: Record<string, string> | undefin
 	return labels?.[ROSETTA_DISPLAY_LABEL] === 'true';
 }
 
-interface NativeWebMessageBridge {
-	postMessage(message: string): void;
-	onmessage: ((event: MessageEvent<string>) => void) | null;
-}
-
-declare global {
-	interface Window {
-		rosettaBridge?: NativeWebMessageBridge;
-	}
-}
-
-type PendingCall = {
-	resolve: (value: unknown) => void;
-	reject: (reason: Error) => void;
-	timer: ReturnType<typeof setTimeout>;
-};
-
-let seq = 0;
-let listenerAttached = false;
-let firstPageReported = false;
-const pending = new Map<string, PendingCall>();
-
-function getBridge(): NativeWebMessageBridge | null {
-	if (typeof window === 'undefined') return null;
-	return window.rosettaBridge ?? null;
-}
-
-export function isRosettaBridgeAvailable(): boolean {
-	return getBridge() !== null;
-}
-
 type FirstPage = { kind: 'containers' | 'prompt' } | { kind: 'error'; detail: string };
 
 export function reportFirstPage(page: FirstPage): void {
-	const bridge = getBridge();
-	if (!bridge || firstPageReported) return;
-	bridge.postMessage(JSON.stringify({ method: 'firstPage', params: page }));
+	if (!isRosettaBridgeAvailable() || firstPageReported) return;
 	firstPageReported = true;
-}
-
-function ensureListener(bridge: NativeWebMessageBridge): void {
-	if (listenerAttached) return;
-	listenerAttached = true;
-	bridge.onmessage = (event: MessageEvent<string>) => {
-		let parsed: { id?: string; ok?: boolean; result?: unknown; error?: string };
-		try {
-			parsed = JSON.parse(typeof event.data === 'string' ? event.data : String(event.data));
-		} catch {
-			return;
-		}
-		if (!parsed.id) return;
-		const entry = pending.get(parsed.id);
-		if (!entry) return;
-		pending.delete(parsed.id);
-		clearTimeout(entry.timer);
-		if (parsed.ok) {
-			entry.resolve(parsed.result);
-		} else {
-			entry.reject(new Error(parsed.error || 'Rosetta bridge request failed'));
-		}
-	};
-}
-
-function callBridge<T>(method: string, params: Record<string, unknown> = {}, timeoutMs = 20_000): Promise<T> {
-	const bridge = getBridge();
-	if (!bridge) {
-		return Promise.reject(new Error('Rosetta Android bridge is not available in an external browser'));
-	}
-	ensureListener(bridge);
-	const id = `r-${++seq}-${Date.now()}`;
-	return new Promise<T>((resolve, reject) => {
-		const timer = setTimeout(() => {
-			pending.delete(id);
-			reject(new Error(`Rosetta bridge timeout calling ${method}`));
-		}, timeoutMs);
-		pending.set(id, {
-			resolve: resolve as (value: unknown) => void,
-			reject,
-			timer
-		});
-		try {
-			bridge.postMessage(JSON.stringify({ id, method, params }));
-		} catch (error) {
-			pending.delete(id);
-			clearTimeout(timer);
-			reject(error instanceof Error ? error : new Error(String(error)));
-		}
-	});
+	const kind =
+		page.kind === 'containers'
+			? FirstPageKind.CONTAINERS
+			: page.kind === 'prompt'
+				? FirstPageKind.PROMPT
+				: FirstPageKind.ERROR;
+	const detail = page.kind === 'error' ? page.detail : '';
+	void getDashboardClient().reportFirstPage({ kind, detail }).response.catch(() => {});
 }
 
 export async function getRosettaEngineStatus(): Promise<RosettaEngineStatus> {
-	return callBridge<RosettaEngineStatus>('getStatus');
+	const res = await getDashboardClient().getStatus({}).response;
+	return {
+		running: res.running,
+		socketPath: res.socketPath,
+		dockerVersion: res.dockerVersion,
+		apiVersion: res.apiVersion,
+		os: res.os,
+		arch: res.arch,
+		containersRunning: res.containersRunning,
+		containersPaused: res.containersPaused,
+		containersStopped: res.containersStopped,
+		images: res.images
+	};
 }
 
 export async function getRosettaDaemonConfig(): Promise<RosettaDaemonConfig> {
-	const raw = await callBridge<string>('readConfig');
-	return parseDaemonConfig(raw);
+	const res = await getDashboardClient().readConfig({}).response;
+	return parseDaemonConfig(res.configJson);
 }
 
 export async function updateRosettaDaemonConfig(config: RosettaDaemonConfig): Promise<void> {
@@ -184,12 +141,12 @@ export async function updateRosettaDaemonConfig(config: RosettaDaemonConfig): Pr
 	} else {
 		delete payload['ip'];
 	}
-	await callBridge<void>('updateConfig', { configJson: JSON.stringify(payload, null, 2) });
+	await getDashboardClient().updateConfig({ configJson: JSON.stringify(payload, null, 2) }).response;
 }
 
 export async function probeRosettaRegistry(target: string): Promise<RosettaRegistryProbeResult> {
-	const raw = await callBridge<string>('probeRegistry', { target }, 25_000);
-	return JSON.parse(raw) as RosettaRegistryProbeResult;
+	const res = await getDashboardClient().probeRegistry({ target }, { timeout: 25_000 }).response;
+	return JSON.parse(res.resultJson) as RosettaRegistryProbeResult;
 }
 
 export async function openRosettaDisplay(params: {
@@ -201,24 +158,26 @@ export async function openRosettaDisplay(params: {
 	const root = typeof document !== 'undefined' ? document.documentElement : null;
 	const dark = params.dark ?? (root ? root.classList.contains('dark') : false);
 	const oled = params.oled ?? (root ? root.classList.contains('oled') : false);
-	await callBridge<{ ok: boolean }>('openDisplay', {
+	await getDashboardClient().openDisplay({
 		containerId: params.containerId,
 		containerName: params.containerName ?? params.containerId.slice(0, 12),
 		dark,
 		oled
-	});
+	}).response;
 }
 
 export async function getRosettaDisplayState(containerId: string): Promise<RosettaDisplayState | null> {
-	return callBridge<RosettaDisplayState | null>('getDisplayState', { containerId });
+	const res = await getDisplayClient().getDisplayState({ containerId }).response;
+	return res.state ?? null;
 }
 
 export async function listRosettaDisplays(): Promise<RosettaDisplayState[]> {
-	return callBridge<RosettaDisplayState[]>('listDisplays');
+	const res = await getDisplayClient().listDisplays({}).response;
+	return res.displays;
 }
 
 export async function openRosettaPermissions(): Promise<void> {
-	await callBridge<{ ok: boolean }>('openPermissions');
+	await getDashboardClient().openPermissions({}).response;
 }
 
 export function parseDaemonConfig(raw: string): RosettaDaemonConfig {

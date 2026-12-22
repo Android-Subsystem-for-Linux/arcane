@@ -41,6 +41,7 @@ def _frontend_impl(ctx):
     manifest = ctx.actions.declare_file(ctx.label.name + ".manifest.tsv")
 
     srcs = ctx.files.srcs
+    overlay_files = ctx.files.overlay
     lines = ["{}\t{}".format(f.path, _strip_repo_prefix(f)) for f in srcs]
     ctx.actions.write(output = manifest, content = "\n".join(lines) + "\n")
 
@@ -66,6 +67,7 @@ def _frontend_impl(ctx):
     args.add(out_dir.path)
     args.add(ctx.attr.deps[0][DefaultInfo].files.to_list()[0].root.path if ctx.attr.deps else ctx.bin_dir.path)
     args.add(nm_root)
+    args.add_all(overlay_files, before_each = "--overlay", expand_directories = False)
 
     ctx.actions.run_shell(
         command = """
@@ -91,6 +93,16 @@ while IFS="$(printf '\\t')" read -r src rel; do
     "$COREUTILS" cp "$src" "$dst"
 done < "$MANIFEST"
 
+while [ "$#" -gt 0 ]; do
+    if [ "$1" = "--overlay" ]; then
+        "$COREUTILS" cp -R "$2"/. "$WORK"/
+        shift 2
+    else
+        echo "unexpected arg: $1" >&2
+        exit 1
+    fi
+done
+
 "$COREUTILS" ln -s "$ROOT/$BINDIR/$NM_ROOT/node_modules" "$WORK/node_modules"
 "$COREUTILS" ln -s "$ROOT/$BINDIR/$NM_ROOT/frontend/node_modules" "$WORK/frontend/node_modules"
 "$COREUTILS" mkdir -p "$OUT"
@@ -107,7 +119,7 @@ cd "$WORK/frontend"
 """,
         arguments = [args],
         inputs = depset(
-            direct = srcs + [manifest] + list(node_info.tool_files),
+            direct = srcs + overlay_files + [manifest] + list(node_info.tool_files),
             transitive = dep_inputs,
         ),
         tools = [
@@ -125,6 +137,7 @@ frontend_dist = rule(
     implementation = _frontend_impl,
     attrs = {
         "srcs": attr.label_list(mandatory = True, allow_files = True),
+        "overlay": attr.label(allow_files = True),
         "deps": attr.label_list(default = [], cfg = "exec"),
         "_vp": attr.label(
             default = Label("//frontend:vp"),

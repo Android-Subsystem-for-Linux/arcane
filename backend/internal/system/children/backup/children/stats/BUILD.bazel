@@ -1,0 +1,29 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "stats",
+    srcs = [
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/system/children/backup/children/stats",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/backup",
+        "//backend/internal/docker",
+        "//backend/internal/middleware",
+        "//backend/internal/s3",
+        "//backend/internal/settings",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/httpx",
+        "//backend/pkg/pagination",
+        "//backend/pkg/timeouts",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_moby_moby_client//:client",
+        "@org_golang_x_sync//errgroup",
+    ],
+)

@@ -1,0 +1,19 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "flowtest",
+    srcs = ["flowtest.go"],
+    importpath = "getarcane.dev/arcane/v3/internal/scheduler/flow/flowtest",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/database",
+        "//backend/internal/kv",
+        "//backend/internal/scheduler/flow",
+        "//backend/internal/scheduler/runs",
+        "//backend/pkg/francis",
+        "//backend/pkg/francis/testing",
+        "@com_github_italypaleale_francis//builtin/workflow",
+        "@com_github_libtnb_sqlite//:sqlite",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

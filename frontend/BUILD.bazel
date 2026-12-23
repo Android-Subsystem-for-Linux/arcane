@@ -1,0 +1,34 @@
+load("@arcane_npm//frontend:vite-plus/package_json.bzl", "bin")
+load("@arcane_npm//:defs.bzl", "npm_link_all_packages")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["package.json"])
+
+npm_link_all_packages(name = "node_modules")
+
+bin.vp_binary(
+    name = "vp",
+    patch_node_fs = False,
+    preserve_symlinks_main = False,
+)
+
+filegroup(
+    name = "srcs",
+    srcs = glob(
+        ["**"],
+        exclude = [
+            "BUILD.bazel",
+            "node_modules/**",
+            ".svelte-kit/**",
+            "build/**",
+            "messages/*.json",
+            "src/lib/paraglide/**",
+            "project.inlang/cache/**",
+        ],
+    ) + [
+        "messages/en.json",
+        "messages/zh-CN.json",
+        "messages/zh-TW.json",
+    ],
+)

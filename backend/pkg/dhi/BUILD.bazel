@@ -1,0 +1,23 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "dhi",
+    srcs = ["info.go"],
+    importpath = "getarcane.dev/arcane/v3/pkg/dhi",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+    ],
+)
+
+go_test(
+    name = "dhi_test",
+    srcs = ["info_test.go"],
+    embed = [":dhi"],
+    deps = [
+        "//types",
+        "@com_github_go_openapi_testify_v2//assert",
+        "@com_github_go_openapi_testify_v2//require",
+    ],
+)

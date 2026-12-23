@@ -1,0 +1,50 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "admin",
+    srcs = [
+        "reset_mfa.go",
+        "reset_password.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/cli/admin",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/config",
+        "//backend/internal/config/schema",
+        "//backend/internal/database",
+        "//backend/internal/passkey",
+        "//backend/internal/role",
+        "//backend/internal/session",
+        "//backend/internal/settings",
+        "//backend/internal/user",
+        "//backend/pkg/validation",
+        "@com_github_spf13_cobra//:cobra",
+        "@org_golang_x_term//:term",
+    ],
+)
+
+go_test(
+    name = "admin_test",
+    srcs = [
+        "reset_mfa_test.go",
+        "reset_password_test.go",
+    ],
+    embed = [":admin"],
+    deps = [
+        "//backend/internal/config",
+        "//backend/internal/database",
+        "//backend/internal/group",
+        "//backend/internal/passkey",
+        "//backend/internal/role",
+        "//backend/internal/session",
+        "//backend/internal/settings",
+        "//backend/internal/user",
+        "//backend/pkg/authz",
+        "//backend/pkg/validation",
+        "//types",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_libtnb_sqlite//:sqlite",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

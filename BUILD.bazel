@@ -1,0 +1,16 @@
+load("@arcane_npm//:defs.bzl", "npm_link_all_packages")
+
+# gazelle:proto disable_global
+# gazelle:exclude frontend
+# gazelle:exclude tests
+
+exports_files([
+    "go.work",
+    "go.work.sum",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "vite.config.ts",
+])
+
+npm_link_all_packages(name = "node_modules")

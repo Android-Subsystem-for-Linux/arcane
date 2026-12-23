@@ -1,0 +1,47 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "configs",
+    srcs = [
+        "handler.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/swarm/children/configs",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/docker",
+        "//backend/internal/middleware",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/httpx",
+        "//backend/pkg/pagination",
+        "//types",
+        "@com_github_containerd_errdefs//:errdefs",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@com_github_moby_moby_api//types/swarm",
+        "@com_github_moby_moby_client//:client",
+    ],
+)
+
+go_test(
+    name = "configs_test",
+    srcs = ["service_test.go"],
+    embed = [":configs"],
+    deps = [
+        "//backend/internal/config",
+        "//backend/internal/database",
+        "//backend/internal/docker",
+        "//backend/internal/settings",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/httpx",
+        "//backend/pkg/pagination",
+        "//types",
+        "@com_github_go_openapi_testify_v2//assert",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_libtnb_sqlite//:sqlite",
+        "@com_github_moby_moby_api//types/swarm",
+        "@com_github_moby_moby_client//:client",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

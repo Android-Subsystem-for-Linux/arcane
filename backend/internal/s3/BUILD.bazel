@@ -1,0 +1,47 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "s3",
+    srcs = [
+        "handler.go",
+        "model.go",
+        "module.go",
+        "service.go",
+    ],
+    importpath = "getarcane.dev/arcane/v3/internal/s3",
+    visibility = ["//backend:__subpackages__"],
+    deps = [
+        "//backend/internal/common",
+        "//backend/internal/database",
+        "//backend/internal/middleware",
+        "//backend/pkg/authz",
+        "//backend/pkg/handlerutil",
+        "//backend/pkg/pagination",
+        "//backend/pkg/s3",
+        "//backend/pkg/update",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//normalization",
+        "@app_getarcane_kit//sys/crypto",
+        "@com_github_danielgtaylor_huma_v2//:huma",
+        "@io_gorm_gorm//:gorm",
+    ],
+)
+
+go_test(
+    name = "s3_test",
+    srcs = ["service_test.go"],
+    embed = [":s3"],
+    deps = [
+        "//backend/internal/database",
+        "//backend/pkg/pagination",
+        "//backend/pkg/s3",
+        "//types",
+        "@app_getarcane_kit//:kit.getarcane.app",
+        "@app_getarcane_kit//sys/crypto",
+        "@com_github_go_openapi_testify_v2//assert",
+        "@com_github_go_openapi_testify_v2//require",
+        "@com_github_libtnb_sqlite//:sqlite",
+        "@io_gorm_gorm//:gorm",
+    ],
+)

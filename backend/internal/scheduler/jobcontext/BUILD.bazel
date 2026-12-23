@@ -1,0 +1,9 @@
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "jobcontext",
+    srcs = ["context.go"],
+    importpath = "getarcane.dev/arcane/v3/internal/scheduler/jobcontext",
+    visibility = ["//backend:__subpackages__"],
+    deps = ["//types"],
+)

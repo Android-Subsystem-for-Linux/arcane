@@ -23,7 +23,7 @@
 		ROSETTA_AUDIO_LABEL,
 		ROSETTA_CAMERA_LABEL,
 		ROSETTA_CODEC_LABEL,
-		ROSETTA_DISPLAY_LABEL,
+		ROSETTA_GRAPHICS_LABEL,
 		isLocalRosettaEnvironment
 	} from '#lib/rosetta/bridge.js';
 	import { imageService } from '#lib/services/image-service.js';
@@ -144,7 +144,7 @@
 	}
 
 	const isLocalRosetta = $derived(isLocalRosettaEnvironment(envId));
-	const rosettaDisplayEnabled = $derived(lastRosettaLabelValue(ROSETTA_DISPLAY_LABEL) === 'true');
+	const rosettaDisplayEnabled = $derived(lastRosettaLabelValue(ROSETTA_GRAPHICS_LABEL) === 'true');
 	const rosettaAudioEnabled = $derived(lastRosettaLabelValue(ROSETTA_AUDIO_LABEL) === 'true');
 	const rosettaCodecLabelValue = $derived(lastRosettaLabelValue(ROSETTA_CODEC_LABEL));
 	const rosettaCodecEnabled = $derived(
@@ -160,10 +160,10 @@
 	function setRosettaDisplay(enabled: boolean) {
 		const rest = rows.labels.filter(
 			(row) =>
-				row.key.trim() !== ROSETTA_DISPLAY_LABEL &&
+				row.key.trim() !== ROSETTA_GRAPHICS_LABEL &&
 				(enabled || !(row.key.trim() === ROSETTA_CODEC_LABEL && row.value.trim() === 'false'))
 		);
-		rows.labels = enabled ? [...rest, { key: ROSETTA_DISPLAY_LABEL, value: 'true' }] : rest;
+		rows.labels = enabled ? [...rest, { key: ROSETTA_GRAPHICS_LABEL, value: 'true' }] : rest;
 	}
 
 	function setRosettaCodec(enabled: boolean) {

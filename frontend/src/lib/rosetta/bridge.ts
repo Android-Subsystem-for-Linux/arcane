@@ -44,7 +44,7 @@ export interface RosettaRegistryProbeResult {
 
 export type RosettaDisplayState = DisplayStateSnapshot;
 
-export const ROSETTA_DISPLAY_LABEL = 'dev.asl.display';
+export const ROSETTA_GRAPHICS_LABEL = 'dev.asl.graphics';
 export const ROSETTA_AUDIO_LABEL = 'dev.asl.audio';
 export const ROSETTA_CODEC_LABEL = 'dev.asl.codec';
 export const ROSETTA_CAMERA_LABEL = 'dev.asl.camera';
@@ -84,7 +84,7 @@ export function isLocalRosettaEnvironment(environmentId: string | undefined | nu
 }
 
 export function isRosettaDisplayEnabled(labels: Record<string, string> | undefined | null): boolean {
-	return labels?.[ROSETTA_DISPLAY_LABEL] === 'true';
+	return labels?.[ROSETTA_GRAPHICS_LABEL] === 'true';
 }
 
 type FirstPage = { kind: 'containers' | 'prompt' } | { kind: 'error'; detail: string };
